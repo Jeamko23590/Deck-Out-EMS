@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { BrandLogo } from '../../components/BrandLogo'
 import { useApp } from '../../context/AppContext'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { ApiError } from '../../lib/api'
 
 export function AdminLoginPage() {
   usePageTitle('Staff access')
@@ -12,6 +13,25 @@ export function AdminLoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const submittingRef = useRef(false)
+  const [retryAt, setRetryAt] = useState(0)
+  const [remainingSeconds, setRemainingSeconds] = useState(0)
+
+  useEffect(() => {
+    if (!retryAt) return
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000))
+      setRemainingSeconds(remaining)
+      if (!remaining) {
+        setRetryAt(0)
+        setError('The wait period has ended. You can try signing in again.')
+      }
+    }
+    update()
+    const timer = window.setInterval(update, 1000)
+    return () => window.clearInterval(timer)
+  }, [retryAt])
 
   if (isAdmin) return <Navigate to="/admin" replace />
 
@@ -20,11 +40,22 @@ export function AdminLoginPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!await login(email, password)) {
-      setError('Unable to sign in. Check your POS admin email and password.')
-      return
+    if (submittingRef.current || retryAt > Date.now()) return
+    submittingRef.current = true
+    setSubmitting(true)
+    setError('')
+    try {
+      if (await login(email.trim(), password)) navigate(destination, { replace: true })
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to sign in. Please try again.')
+      if (cause instanceof ApiError && cause.status === 429 && cause.retryAfterSeconds) {
+        setRetryAt(Date.now() + cause.retryAfterSeconds * 1000)
+        setRemainingSeconds(cause.retryAfterSeconds)
+      }
+    } finally {
+      submittingRef.current = false
+      setSubmitting(false)
     }
-    navigate(destination, { replace: true })
   }
 
   return (
@@ -49,15 +80,17 @@ export function AdminLoginPage() {
             focused workspace.
           </p>
 
-          <form className="admin-login__form" onSubmit={submit}>
+          <form className="admin-login__form" onSubmit={submit} aria-busy={submitting} aria-describedby={error ? 'login-error' : undefined}>
             <label className="field">
               <span className="field__label">Email</span>
               <input
                 type="email"
+                required
+                disabled={submitting}
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value)
-                  setError('')
+                  if (!retryAt) setError('')
                 }}
                 autoComplete="username"
                 placeholder="admin@deckout.cafe"
@@ -67,22 +100,24 @@ export function AdminLoginPage() {
               <span className="field__label">Password</span>
               <input
                 type="password"
+                required
+                disabled={submitting}
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value)
-                  setError('')
+                  if (!retryAt) setError('')
                 }}
                 autoComplete="current-password"
                 placeholder="Enter your password"
               />
             </label>
             {error && (
-              <p className="form-error" role="alert">
+              <p id="login-error" className="form-error" role="alert">
                 {error}
               </p>
             )}
-            <button type="submit" className="btn btn--primary">
-              Enter workspace
+            <button type="submit" className="btn btn--primary" disabled={submitting || remainingSeconds > 0}>
+              {submitting ? 'Signing in…' : remainingSeconds > 0 ? `Try again in ${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}` : 'Enter workspace'}
               <span className="btn__arrow" aria-hidden="true">
                 →
               </span>

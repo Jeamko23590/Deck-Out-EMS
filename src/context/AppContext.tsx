@@ -264,11 +264,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setIsAdmin(true)
       setEmsRole(result.user.role === 'admin' ? 'admin' : 'staff')
       return true
-    } catch {
+    } catch (error) {
       window.sessionStorage.removeItem(authTokenKey)
       setIsAdmin(false)
       setEmsRole(null)
-      return false
+      throw error
     }
   }, [reloadAdmin])
 

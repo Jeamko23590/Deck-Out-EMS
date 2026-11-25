@@ -28,6 +28,18 @@ export interface AdminReportStats {
   singles: number
 }
 
+export class ApiError extends Error {
+  readonly status: number
+  readonly retryAfterSeconds?: number
+
+  constructor(message: string, status: number, retryAfterSeconds?: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.retryAfterSeconds = retryAfterSeconds
+  }
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = window.sessionStorage.getItem(TOKEN_KEY)
   const response = await fetch(`${API_BASE}${path}`, {
@@ -38,10 +50,34 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init.headers,
     },
+  }).catch(() => {
+    throw new ApiError('Cannot reach the server. Check your connection and try again.', 0)
   })
   const envelope = await response.json().catch(() => ({})) as ApiEnvelope<T>
   if (!response.ok || envelope.success === false) {
-    throw new Error(envelope.message || envelope.error || `Request failed (${response.status})`)
+    let message = envelope.message || envelope.error || 'Unable to complete this request. Please try again.'
+    let retryAfterSeconds: number | undefined
+    if (response.status === 429) {
+      const retryAfter = response.headers.get('Retry-After')
+      const seconds = retryAfter && /^\d+$/.test(retryAfter)
+        ? Number(retryAfter)
+        : retryAfter ? Math.ceil((Date.parse(retryAfter) - Date.now()) / 1000) : NaN
+      if (Number.isFinite(seconds) && seconds > 0) retryAfterSeconds = seconds
+      message = path === '/auth/login'
+        ? 'Sign-in is temporarily limited because too many requests were made from your network.'
+        : 'Too many requests were made from your network.'
+      const minutes = retryAfterSeconds ? Math.ceil(retryAfterSeconds / 60) : 0
+      message += retryAfterSeconds
+        ? ` Please wait ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} before trying again.`
+        : ' Please wait a few minutes before trying again.'
+    } else if (response.status >= 500) {
+      message = 'The service is temporarily unavailable. Please try again later.'
+    } else if (path === '/auth/login' && response.status === 401) {
+      message = 'Unable to sign in with these details. Check your email and password. If this continues, contact your POS administrator.'
+    } else if (path === '/auth/login' && response.status === 403) {
+      message = 'This account does not have access to EMS. Contact your POS administrator for help.'
+    }
+    throw new ApiError(message, response.status, retryAfterSeconds)
   }
   return envelope.data
 }
