@@ -18,6 +18,7 @@ import { AdminEventsPage } from './pages/admin/AdminEventsPage'
 import { AdminEventEditorPage } from './pages/admin/AdminEventEditorPage'
 import { AdminEventDetailPage } from './pages/admin/AdminEventDetailPage'
 import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage'
+import { AdminOrdersPage } from './pages/admin/AdminOrdersPage'
 import { AdminMerchandisePage } from './pages/admin/AdminMerchandisePage'
 import { AdminReportsPage } from './pages/admin/AdminReportsPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
@@ -56,6 +57,7 @@ function AppShell() {
             <Route path="events/:id" element={<AdminEventDetailPage />} />
             <Route path="events/:id/edit" element={<AdminEventEditorPage />} />
             <Route path="payments" element={<AdminPaymentsPage />} />
+            <Route path="orders" element={<AdminOrdersPage />} />
             <Route path="merchandise" element={<AdminMerchandisePage />} />
             <Route path="reports" element={<AdminReportsPage />} />
             <Route path="users" element={<AdminUsersPage />} />

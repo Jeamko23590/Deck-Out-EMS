@@ -2,6 +2,10 @@ import { useMemo, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { formatCurrency } from '../lib/format'
+import { Modal } from '../components/ui/Modal'
+import { ShopCheckout } from '../components/ShopCheckout'
+import { orderItemKey, orderTotal, type OrderItem, type OrderReceipt } from '../lib/shopOrders'
+import type { Merchandise } from '../types'
 
 type ShopSort = 'date-asc' | 'date-desc' | 'name-asc' | 'name-desc'
 
@@ -18,6 +22,27 @@ export function MerchandisePage() {
   const [section, setSection] = useState<'merch' | 'singles'>('merch')
   const [category, setCategory] = useState('All items')
   const [query, setQuery] = useState('')
+  const [cart, setCart] = useState<OrderItem[]>([])
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [checkoutBusy, setCheckoutBusy] = useState(false)
+  const [receipt, setReceipt] = useState<OrderReceipt | null>(null)
+  const [cartMessage, setCartMessage] = useState('')
+  const addToCart = (item: Merchandise) => {
+    const key = `${section}:${item.id}`
+    const current = cart.find((entry) => orderItemKey(entry) === key)
+    if ((current?.quantity ?? 0) >= Math.min(99, item.stock)) {
+      setCartMessage(`You have added all available stock of ${item.name}.`)
+      return
+    }
+    if (!current && cart.length >= 50) {
+      setCartMessage('An order can contain up to 50 different items.')
+      return
+    }
+    setCart((entries) => current
+      ? entries.map((entry) => orderItemKey(entry) === key ? { ...entry, quantity: entry.quantity + 1 } : entry)
+      : [...entries, { kind: section, id: item.id, name: item.name, quantity: 1, unitPrice: item.price }])
+    setCartMessage(`${item.name} added to your cart.`)
+  }
   const [sort, setSort] = useState<ShopSort>('date-desc')
   const publishedMerchandise = merchandise.filter((item) => item.published)
   const publishedSingles = singles.filter((item) => item.published)
@@ -64,6 +89,12 @@ export function MerchandisePage() {
 
       <section className="section merch-catalog">
         <div className="container">
+          <div className="shop-cart-bar">
+            <p role="status">{cartMessage || 'Order online for pickup at the cafe.'}</p>
+            <button type="button" className="btn btn--primary btn--small" disabled={!cart.length} onClick={() => { setReceipt(null); setCheckoutOpen(true) }}>
+              View cart ({cart.reduce((sum, item) => sum + item.quantity, 0)}) · {formatCurrency(orderTotal(cart))}
+            </button>
+          </div>
           <div className="section-head">
             <div className="section-head__copy">
               <p className="eyebrow">{section === 'singles' ? 'Find your next favorite' : 'Made for the community'}</p>
@@ -125,12 +156,24 @@ export function MerchandisePage() {
                 <p>{item.description}</p>
                 {item.tags.length > 0 && <div className="merch-tags">{item.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>}
                 <div className="merch-card__foot"><span className={item.stock === 0 ? 'is-sold-out' : section === 'singles' && item.stock <= 3 ? 'is-low-stock' : ''}>{item.stock === 0 ? 'Sold out' : section === 'singles' && item.stock <= 3 ? `Only ${item.stock} left` : `${item.stock} available`}</span><span>{section === 'singles' ? item.stock > 0 ? 'Ask to see this card' : 'Unavailable' : 'Available at the cafe'}</span></div>
+                <button type="button" className="btn btn--primary btn--small shop-add-button" disabled={item.stock <= 0} onClick={() => addToCart(item)}>{item.stock <= 0 ? 'Sold out' : 'Add to cart'}</button>
               </div>
             </article>)}
           </div> : <div className="merch-empty"><strong>No items match that search.</strong><span>Try another category or search term.</span></div>}
-          <p className="merch-note">To purchase, ask our staff at Decked Out Cafe. Online checkout is not available yet.</p>
+          <p className="merch-note">Orders are for cafe pickup. Payments and stock are confirmed by staff before collection.</p>
         </div>
       </section>
+      <Modal open={checkoutOpen} onClose={() => { if (!checkoutBusy) setCheckoutOpen(false) }} title={receipt ? 'Order submitted' : 'Your order'} eyebrow="Cafe pickup" size="wide">
+        {receipt ? <div className="reg-success" role="status">
+          <h3>Payment pending review</h3>
+          <p>Save your order reference. Staff will verify payment and availability before confirming pickup. Contact the cafe with this reference for updates.</p>
+          <div className="reg-success__code"><span>Order reference</span><strong className="shop-reference">{receipt.reference}</strong></div>
+          <p>Total: {formatCurrency(receipt.total)}</p>
+          <button type="button" className="btn btn--primary" onClick={() => setCheckoutOpen(false)}>Continue shopping</button>
+        </div> : <ShopCheckout items={cart} onBusyChange={setCheckoutBusy}
+          onQuantityChange={(key, quantity) => setCart((entries) => entries.flatMap((entry) => orderItemKey(entry) !== key ? [entry] : quantity ? [{ ...entry, quantity }] : []))}
+          onComplete={(order) => { setReceipt(order); setCart([]); setCartMessage('Your order has been submitted for review.') }} />}
+      </Modal>
     </div>
   )
 }

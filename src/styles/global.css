@@ -145,6 +145,30 @@ ul {
 .merch-section-switcher button span { display: grid; min-width: 21px; height: 21px; place-items: center; padding: 0 5px; border: 1px solid var(--line); border-radius: 50%; color: var(--accent); font-size: 9px; }
 .merch-search input { width: min(270px, 30vw); padding: 11px 13px; border: 1px solid var(--line); border-radius: 0; background: #0c0c0e; outline: 0; }
 .merch-search input:focus { border-color: var(--accent); }
+.shop-cart-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 16px; margin-bottom: 28px; border: 1px solid var(--line); background: var(--panel); }
+.shop-cart-bar p { margin: 0; color: var(--muted); }
+.shop-add-button { width: 100%; margin-top: 14px; }
+.shop-checkout fieldset { min-width: 0; border: 0; margin: 0; padding: 0; display: grid; gap: 18px; }
+.shop-cart-items { display: grid; gap: 12px; }
+.shop-cart-item { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.shop-cart-item > div { flex: 1 1 180px; }
+.shop-cart-item p, .shop-cart-item small { color: var(--muted); font-size: 12px; }
+.shop-cart-item .field { flex: 0 0 90px; }
+.shop-reference { overflow-wrap: anywhere; word-break: break-word; }
+.shop-order-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+.shop-order-controls .field { flex: 1 1 220px; }
+.shop-order-list { display: grid; gap: 8px; }
+.shop-order-row { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto auto; align-items: center; gap: 16px; width: 100%; padding: 18px; border: 1px solid var(--line); background: var(--panel); color: var(--text); text-align: left; cursor: pointer; }
+.shop-order-row:hover, .shop-order-row:focus-visible { border-color: var(--accent); }
+.shop-order-row small { display: block; margin-top: 6px; color: var(--muted); }
+.shop-order-review { display: grid; gap: 18px; }
+.shop-order-history { padding-left: 24px; display: grid; gap: 12px; color: var(--muted); }
+.shop-order-history strong { color: var(--text); }
+.shop-order-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 700px) {
+  .shop-order-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .shop-cart-bar .btn { width: 100%; }
+}
 .merch-search-tools { display: flex; align-items: stretch; gap: 8px; max-width: 100%; }
 .merch-search-tools .merch-search { flex: 1; min-width: 0; }
 .merch-search-tools .merch-search input { max-width: 100%; height: 100%; }

@@ -1,4 +1,5 @@
 import type { ApprovedPlayer, EloHistoryEntry, LeaderboardEntry, Merchandise, PaymentStatus, Registration, Tournament, TournamentResult } from '../types'
+import type { CreateOrderInput, OrderAction, OrderReceipt, ShopOrder } from './shopOrders'
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '')
 const TOKEN_KEY = 'deckout-ems-token-v1'
@@ -90,6 +91,11 @@ const json = (method: string, body?: unknown): RequestInit => ({
 export const authTokenKey = TOKEN_KEY
 
 export const emsApi = {
+  orders: {
+    create: (value: CreateOrderInput) => request<{ order: OrderReceipt }>('/orders', json('POST', value)),
+    list: async () => (await request<{ orders: ShopOrder[] }>('/orders')).orders,
+    review: (id: string, action: OrderAction, note: string) => request<{ order: ShopOrder }>(`/orders/${encodeURIComponent(id)}/review`, json('PATCH', { action, note })),
+  },
   auth: {
     login: (email: string, password: string) => request<{ token: string; user: { id: string; username: string; email: string; name: string; role: string } }>('/auth/login', json('POST', { email, password })),
     me: () => request<{ user: { id: string; username: string; email: string; name: string; role: string } }>('/auth/me'),
