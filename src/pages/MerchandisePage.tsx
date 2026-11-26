@@ -3,12 +3,22 @@ import { useApp } from '../context/AppContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { formatCurrency } from '../lib/format'
 
+type ShopSort = 'date-asc' | 'date-desc' | 'name-asc' | 'name-desc'
+
+const sortOptions: Array<{ value: ShopSort; label: string }> = [
+  { value: 'date-asc', label: 'Date added: oldest first' },
+  { value: 'date-desc', label: 'Date added: newest first' },
+  { value: 'name-asc', label: 'Alphabetical: A–Z' },
+  { value: 'name-desc', label: 'Alphabetical: Z–A' },
+]
+
 export function MerchandisePage() {
   usePageTitle('Merchandise')
   const { merchandise, singles } = useApp()
   const [section, setSection] = useState<'merch' | 'singles'>('merch')
   const [category, setCategory] = useState('All items')
   const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<ShopSort>('date-desc')
   const publishedMerchandise = merchandise.filter((item) => item.published)
   const publishedSingles = singles.filter((item) => item.published)
   const published = section === 'singles' ? publishedSingles : publishedMerchandise
@@ -19,7 +29,18 @@ export function MerchandisePage() {
     const matchesCategory = category === 'All items' || itemFilter === category
     const searchText = [item.name, item.description, item.category, ...item.tags].join(' ').toLowerCase()
     return matchesCategory && searchText.includes(query.trim().toLowerCase())
-  }), [sectionItems, section, category, query])
+  }).sort((a, b) => {
+    if (sort === 'name-asc' || sort === 'name-desc') {
+      const direction = sort === 'name-asc' ? 1 : -1
+      return direction * a.name.localeCompare(b.name, 'en', { sensitivity: 'base', numeric: true })
+    }
+    const aDate = Date.parse(a.createdAt)
+    const bDate = Date.parse(b.createdAt)
+    // Keep legacy items without valid dates after dated items in either direction.
+    if (!Number.isFinite(aDate)) return Number.isFinite(bDate) ? 1 : 0
+    if (!Number.isFinite(bDate)) return -1
+    return (sort === 'date-asc' ? 1 : -1) * (aDate - bDate)
+  }), [sectionItems, section, category, query, sort])
 
   return (
     <div className="merch-page">
@@ -49,7 +70,45 @@ export function MerchandisePage() {
               <h2 className="section-title">{section === 'singles' ? 'The singles case' : 'The collection'}</h2>
               <p className="section-desc">{section === 'singles' ? 'Individual cards from the games you play. Filter by game and check condition, set, and price.' : `${sectionItems.length} items from the cafe and the club, including sealed card products.`}</p>
             </div>
-            <label className="merch-search"><span className="sr-only">Search merchandise</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the shop" /></label>
+            <div className="merch-search-tools">
+              <label className="merch-search"><span className="sr-only">Search {section === 'singles' ? 'singles' : 'merchandise'}</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the shop" /></label>
+              <details
+                className="merch-sort"
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.currentTarget.open = false
+                    event.currentTarget.querySelector('summary')?.focus()
+                  }
+                }}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
+                }}
+              >
+                <summary title={sortOptions.find((option) => option.value === sort)?.label}>
+                  Sort <span aria-hidden="true">▾</span>
+                  <span className="sr-only">: {sortOptions.find((option) => option.value === sort)?.label}</span>
+                </summary>
+                <div className="merch-sort__options" role="group" aria-label="Sort shop items">
+                  {sortOptions.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={sort === option.value}
+                      onClick={(event) => {
+                        setSort(option.value)
+                        const disclosure = event.currentTarget.closest('details')
+                        if (disclosure) {
+                          disclosure.open = false
+                          disclosure.querySelector('summary')?.focus()
+                        }
+                      }}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </div>
           </div>
           <div className="merch-filters" aria-label={section === 'singles' ? 'Filter singles by card game' : 'Merchandise categories'}>
             {categories.map((item) => <button key={item} type="button" className={`merch-filter ${category === item ? 'is-active' : ''}`} onClick={() => setCategory(item)}>{item}</button>)}

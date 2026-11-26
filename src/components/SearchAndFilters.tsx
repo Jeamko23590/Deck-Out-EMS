@@ -73,6 +73,7 @@ export function SearchAndFilters({
           )}
         </label>
 
+
         <div className="status-tabs" role="group" aria-label="Filter by event status">
           {statuses.map((item) => (
             <button
