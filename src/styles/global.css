@@ -2068,7 +2068,7 @@ ul {
 .lb__row {
   display: grid;
   grid-template-columns:
-    56px minmax(180px, 1.4fr) minmax(120px, 0.8fr) minmax(110px, 0.7fr) 60px 136px
+    56px minmax(180px, 1.4fr) minmax(120px, 0.8fr) 60px 136px
     86px;
   align-items: center;
   gap: 8px;
@@ -2157,6 +2157,7 @@ ul {
   box-shadow: 0 0 7px var(--cat, transparent);
 }
 
+/* Deprecated: region cells were removed from Leaderboard; retained for legacy markup. */
 .lb__region {
   color: var(--muted);
   font-size: 10.5px;
@@ -3905,11 +3906,6 @@ ul {
     grid-template-columns: 50px minmax(160px, 1.4fr) minmax(110px, 0.8fr) 60px 136px 86px;
   }
 
-  .lb__head > :nth-child(4),
-  .lb__row > :nth-child(4) {
-    display: none;
-  }
-
   .page-hero__grid {
     flex-wrap: wrap;
     gap: 32px;
@@ -4022,8 +4018,8 @@ ul {
     grid-template-columns: 46px minmax(140px, 1.4fr) minmax(100px, 0.8fr) 56px 86px;
   }
 
-  .lb__head > :nth-child(6),
-  .lb__row > :nth-child(6) {
+  .lb__head > :nth-child(5),
+  .lb__row > :nth-child(5) {
     display: none;
   }
 
@@ -4216,8 +4212,7 @@ ul {
 
   .lb__row > :nth-child(3),
   .lb__row > :nth-child(4),
-  .lb__row > :nth-child(5),
-  .lb__row > :nth-child(6) {
+  .lb__row > :nth-child(5) {
     display: none;
   }
 

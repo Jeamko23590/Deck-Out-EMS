@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import type { GameSlug, LeaderboardEntry, LeaderboardSort } from '../types'
 import { games, gameBySlug } from '../data/games'
 import { useApp } from '../context/AppContext'
-import { flagEmoji } from '../lib/format'
 import { EmptyState } from './ui/EmptyState'
 
 interface LeaderboardProps {
@@ -118,7 +117,6 @@ export function Leaderboard({
             <span role="columnheader">Pos</span>
             <span role="columnheader">Player</span>
             <span role="columnheader">Circuit</span>
-            <span role="columnheader">Region</span>
             <span role="columnheader">Wins</span>
             <span role="columnheader">Podiums</span>
             <span role="columnheader" className="lb__points-head">
@@ -144,9 +142,6 @@ export function Leaderboard({
                 <span className="lb__game" role="cell">
                   <span className={`lb__swatch game--${entry.game}`} aria-hidden="true" />
                   {entryGame.shortName}
-                </span>
-                <span className="lb__region" role="cell">
-                  <span className="lb__flag">{flagEmoji(entry.country)}</span> {entry.region}
                 </span>
                 <span className="lb__stat" role="cell">
                   {entry.wins}
