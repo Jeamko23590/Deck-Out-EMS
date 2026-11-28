@@ -30,11 +30,20 @@ const fromItem = (item: Merchandise): MerchandiseForm => ({ name: item.name, des
 
 export function AdminMerchandisePage() {
   usePageTitle('Admin merchandise')
-  const { merchandise, singles, addMerchandise, updateMerchandise, archiveMerchandise, addSingle, updateSingle, archiveSingle } = useApp()
+  const { merchandise, singles, emsRole, addMerchandise, updateMerchandise, archiveMerchandise, addSingle, updateSingle, archiveSingle } = useApp()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingSection, setEditingSection] = useState<'merch' | 'singles' | null>(null)
   const [form, setForm] = useState<MerchandiseForm>(blankForm)
   const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [sectionFilter, setSectionFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [stockFilter, setStockFilter] = useState('all')
+  const [catalogBusy, setCatalogBusy] = useState(false)
+  const [catalogError, setCatalogError] = useState('')
+  const [catalogFeedback, setCatalogFeedback] = useState('')
+  const catalogAction = useRef(false)
   const [gallerySession, setGallerySession] = useState(0)
   const [photosBusy, setPhotosBusy] = useState(false)
   const [imageMode, setImageMode] = useState<'url' | 'upload'>('url')
@@ -43,6 +52,42 @@ export function AdminMerchandisePage() {
   const listings = useMemo(() => [...merchandise, ...singles], [merchandise, singles])
   const categories = useMemo(() => [...new Set(listings.map((item) => item.category).filter(Boolean))], [listings])
   const cardGames = useMemo(() => [...new Set(singles.map((item) => item.game).filter((game): game is string => Boolean(game)))], [singles])
+
+  const filteredListings = useMemo(() => {
+    const needle = search.trim().toLowerCase()
+    return listings.filter((item) => {
+      const section = item.section === 'singles' ? 'singles' : 'merch'
+      const text = [item.name, item.description, item.category, item.game, item.setName, item.cardNumber, item.rarity, item.condition, ...item.tags].join(' ').toLowerCase()
+      return (!needle || text.includes(needle)) &&
+        (sectionFilter === 'all' || section === sectionFilter) &&
+        (statusFilter === 'all' || item.published === (statusFilter === 'published')) &&
+        (categoryFilter === 'all' || item.category === categoryFilter) &&
+        (stockFilter === 'all' || (stockFilter === 'in-stock' ? item.stock > 0 : item.stock === 0))
+    })
+  }, [listings, search, sectionFilter, statusFilter, categoryFilter, stockFilter])
+  const hasFilters = Boolean(search || sectionFilter !== 'all' || statusFilter !== 'all' || categoryFilter !== 'all' || stockFilter !== 'all')
+  const resetFilters = () => { setSearch(''); setSectionFilter('all'); setStatusFilter('all'); setCategoryFilter('all'); setStockFilter('all') }
+  const changeListing = async (item: Merchandise, action: 'publish' | 'delete') => {
+    if (catalogAction.current || (action === 'delete' && emsRole !== 'admin')) return
+    if (action === 'delete' && !window.confirm(`Delete "${item.name}" from the EMS catalog? It will disappear from the shop and this list. Order history and shared POS records will be retained.`)) return
+    catalogAction.current = true
+    setCatalogBusy(true)
+    setCatalogError('')
+    setCatalogFeedback('')
+    try {
+      if (action === 'delete') {
+        await (item.section === 'singles' ? archiveSingle(item.id) : archiveMerchandise(item.id))
+        if (editingId === item.id && editingSection === (item.section === 'singles' ? 'singles' : 'merch')) cancelEdit()
+        setCatalogFeedback(`${item.name} deleted from the catalog.`)
+      } else {
+        await (item.section === 'singles' ? updateSingle(item.id, { published: !item.published }) : updateMerchandise(item.id, { published: !item.published }))
+        if (editingId === item.id && editingSection === (item.section === 'singles' ? 'singles' : 'merch')) setForm((current) => ({ ...current, published: !item.published }))
+        setCatalogFeedback(`${item.name} ${item.published ? 'unpublished' : 'published'}.`)
+      }
+    } catch (cause) {
+      setCatalogError(cause instanceof Error ? cause.message : 'Unable to update listing.')
+    } finally { catalogAction.current = false; setCatalogBusy(false) }
+  }
 
   const startEdit = (item: Merchandise) => { setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(item.id); setEditingSection(item.section === 'singles' ? 'singles' : 'merch'); setForm(fromItem(item)); setImageMode(item.imageUrl.startsWith('data:image/') ? 'upload' : 'url'); setError('') }
   const cancelEdit = () => { setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(null); setEditingSection(null); setForm(blankForm()); setImageMode('url'); setError('') }
@@ -68,7 +113,7 @@ export function AdminMerchandisePage() {
   }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (photosBusy) return
+    if (photosBusy || catalogAction.current) return
     const photoError = photoBudgetError(form.imageUrl, form.additionalImages)
     if (photoError) return setError(photoError)
     const price = Number(form.price)
@@ -132,16 +177,31 @@ export function AdminMerchandisePage() {
         <label className="field"><span className="field__label">Tags</span><input value={form.tags} onChange={(event) => setForm({ ...form, tags: event.target.value })} placeholder="TCG, Club Gear, New" /><span className="field__hint">Separate tags with commas. New tags are added as you use them.</span></label>
         <label className="merch-publish-toggle"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /><span><strong>Show in public shop</strong><small>Unpublished items stay in this admin catalog.</small></span></label>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="admin-form__actions"><button className="btn btn--primary" type="submit" disabled={photosBusy}>{editingId ? 'Save changes' : 'Create listing'}</button>{editingId && <button className="btn btn--ghost" type="button" onClick={cancelEdit}>Cancel</button>}</div>
+        <div className="admin-form__actions"><button className="btn btn--primary" type="submit" disabled={photosBusy || catalogBusy}>{editingId ? 'Save changes' : 'Create listing'}</button>{editingId && <button className="btn btn--ghost" type="button" onClick={cancelEdit}>Cancel</button>}</div>
       </form>
 
       <section className="admin-panel merch-admin-list">
-        <div className="admin-panel__head"><div><p className="eyebrow">EMS catalog</p><h2>{listings.length} listings</h2></div></div>
-        {listings.length ? <div className="merch-admin-items">{listings.map((item) => <article key={`${item.section}-${item.id}`} className="merch-admin-item">
+        <div className="admin-panel__head"><div><p className="eyebrow">EMS catalog</p><h2>{filteredListings.length} of {listings.length} listings</h2></div></div>
+        <div className="merch-catalog-controls">
+          <label className="field merch-catalog-controls__search"><span className="field__label">Search catalog</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, tag, card number, or set" /></label>
+          <label className="field"><span className="field__label">Section</span><select value={sectionFilter} onChange={(event) => setSectionFilter(event.target.value)}><option value="all">All sections</option><option value="merch">Merchandise</option><option value="singles">Singles</option></select></label>
+          <label className="field"><span className="field__label">Status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="published">Published</option><option value="unpublished">Unpublished</option></select></label>
+          <label className="field"><span className="field__label">Category</span><select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="all">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
+          <label className="field"><span className="field__label">Stock</span><select value={stockFilter} onChange={(event) => setStockFilter(event.target.value)}><option value="all">All stock levels</option><option value="in-stock">In stock</option><option value="sold-out">Sold out</option></select></label>
+          {hasFilters && <button type="button" className="text-btn" onClick={resetFilters}>Clear filters</button>}
+        </div>
+        {catalogError && <p className="form-error" role="alert">{catalogError}</p>}
+        {catalogFeedback && <p className="merch-catalog-feedback" role="status">{catalogFeedback}</p>}
+        {filteredListings.length ? <div className="merch-admin-items">{filteredListings.map((item) => <article key={`${item.section}-${item.id}`} className="merch-admin-item">
           {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <div className="merch-admin-item__placeholder">DO</div>}
           <div className="merch-admin-item__details"><strong>{item.name}</strong><span>{item.section === 'singles' ? `Single · ${item.game} · ${item.setName ?? ''} · ` : 'Merchandise · '}{item.category} · {item.stock} in stock · {formatCurrency(item.price)}</span><div className="merch-tags">{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</div></div>
-          <div className="merch-admin-item__actions"><span className={`status ${item.published ? 'status--upcoming' : 'status--draft'}`}>{item.published ? 'Published' : 'Draft'}</span><button className="text-btn" type="button" onClick={() => startEdit(item)}>Edit</button><button className="text-btn" type="button" onClick={() => void (item.section === 'singles' ? updateSingle(item.id, { published: !item.published }) : updateMerchandise(item.id, { published: !item.published })).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Unable to update listing.'))}>{item.published ? 'Unpublish' : 'Publish'}</button><button className="text-btn" type="button" onClick={() => { if (window.confirm(`Archive ${item.name} from the EMS ${item.section === 'singles' ? 'singles' : 'merchandise'} catalog${item.section === 'singles' ? '' : ' and shared POS catalog'}?`)) void (item.section === 'singles' ? archiveSingle(item.id) : archiveMerchandise(item.id)).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Unable to archive listing.')) }}>Archive</button></div>
-        </article>)}</div> : <div className="admin-empty"><strong>No merchandise yet.</strong><span>Add a listing using the form.</span></div>}
+          <div className="merch-admin-item__actions">
+            <span className={`status ${item.published ? 'status--upcoming' : 'status--draft'}`}>{item.published ? 'Published' : 'Unpublished'}</span>
+            <button className="text-btn" type="button" disabled={catalogBusy} onClick={() => startEdit(item)}>Edit</button>
+            <button className="text-btn" type="button" disabled={catalogBusy} onClick={() => void changeListing(item, 'publish')}>{item.published ? 'Unpublish' : 'Publish'}</button>
+            {emsRole === 'admin' && <button className="text-btn merch-catalog-delete" type="button" disabled={catalogBusy} onClick={() => void changeListing(item, 'delete')}>Delete</button>}
+          </div>
+        </article>)}</div> : <div className="admin-empty"><strong>{listings.length ? 'No listings match your filters.' : 'No listings yet.'}</strong><span>{listings.length ? 'Try another search or clear the filters.' : 'Add a listing using the form.'}</span></div>}
       </section>
     </div>
   </div>
