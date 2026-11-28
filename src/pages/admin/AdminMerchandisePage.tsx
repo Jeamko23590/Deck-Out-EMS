@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
+import { ProductPhotoEditor } from '../../components/ProductPhotoEditor'
+import { photoBudgetError } from '../../lib/productPhotos'
 import { Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -9,6 +11,7 @@ interface MerchandiseForm {
   name: string
   description: string
   imageUrl: string
+  additionalImages: string[]
   price: string
   stock: string
   category: string
@@ -22,8 +25,8 @@ interface MerchandiseForm {
   published: boolean
 }
 
-const blankForm = (): MerchandiseForm => ({ name: '', description: '', imageUrl: '', price: '', stock: '0', category: '', section: 'merch', game: '', setName: '', rarity: '', condition: 'Near Mint', cardNumber: '', tags: '', published: false })
-const fromItem = (item: Merchandise): MerchandiseForm => ({ name: item.name, description: item.description, imageUrl: item.imageUrl, price: String(item.price), stock: String(item.stock), category: item.category, section: item.section === 'singles' ? 'cards' : 'merch', game: item.game ?? '', setName: item.setName ?? '', rarity: item.rarity ?? '', condition: item.condition ?? 'Near Mint', cardNumber: item.cardNumber ?? '', tags: item.tags.join(', '), published: item.published })
+const blankForm = (): MerchandiseForm => ({ name: '', description: '', imageUrl: '', additionalImages: [], price: '', stock: '0', category: '', section: 'merch', game: '', setName: '', rarity: '', condition: 'Near Mint', cardNumber: '', tags: '', published: false })
+const fromItem = (item: Merchandise): MerchandiseForm => ({ name: item.name, description: item.description, imageUrl: item.imageUrl, additionalImages: item.additionalImages ?? [], price: String(item.price), stock: String(item.stock), category: item.category, section: item.section === 'singles' ? 'cards' : 'merch', game: item.game ?? '', setName: item.setName ?? '', rarity: item.rarity ?? '', condition: item.condition ?? 'Near Mint', cardNumber: item.cardNumber ?? '', tags: item.tags.join(', '), published: item.published })
 
 export function AdminMerchandisePage() {
   usePageTitle('Admin merchandise')
@@ -32,6 +35,8 @@ export function AdminMerchandisePage() {
   const [editingSection, setEditingSection] = useState<'merch' | 'singles' | null>(null)
   const [form, setForm] = useState<MerchandiseForm>(blankForm)
   const [error, setError] = useState('')
+  const [gallerySession, setGallerySession] = useState(0)
+  const [photosBusy, setPhotosBusy] = useState(false)
   const [imageMode, setImageMode] = useState<'url' | 'upload'>('url')
   const [isDraggingImage, setIsDraggingImage] = useState(false)
   const imageInput = useRef<HTMLInputElement>(null)
@@ -39,8 +44,8 @@ export function AdminMerchandisePage() {
   const categories = useMemo(() => [...new Set(listings.map((item) => item.category).filter(Boolean))], [listings])
   const cardGames = useMemo(() => [...new Set(singles.map((item) => item.game).filter((game): game is string => Boolean(game)))], [singles])
 
-  const startEdit = (item: Merchandise) => { setEditingId(item.id); setEditingSection(item.section === 'singles' ? 'singles' : 'merch'); setForm(fromItem(item)); setImageMode(item.imageUrl.startsWith('data:image/') ? 'upload' : 'url'); setError('') }
-  const cancelEdit = () => { setEditingId(null); setEditingSection(null); setForm(blankForm()); setImageMode('url'); setError('') }
+  const startEdit = (item: Merchandise) => { setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(item.id); setEditingSection(item.section === 'singles' ? 'singles' : 'merch'); setForm(fromItem(item)); setImageMode(item.imageUrl.startsWith('data:image/') ? 'upload' : 'url'); setError('') }
+  const cancelEdit = () => { setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(null); setEditingSection(null); setForm(blankForm()); setImageMode('url'); setError('') }
   const useImageFile = (file?: File) => {
     if (!file) return
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) return setError('Choose a JPG, PNG, WebP, or GIF image.')
@@ -63,6 +68,9 @@ export function AdminMerchandisePage() {
   }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    if (photosBusy) return
+    const photoError = photoBudgetError(form.imageUrl, form.additionalImages)
+    if (photoError) return setError(photoError)
     const price = Number(form.price)
     const stock = Number(form.stock)
     if (form.name.trim().length < 2) return setError('Enter a product name with at least 2 characters.')
@@ -70,7 +78,7 @@ export function AdminMerchandisePage() {
     if (!Number.isInteger(stock) || stock < 0) return setError('Stock must be a whole number of zero or more.')
     if (form.imageUrl && !/^https?:\/\//i.test(form.imageUrl) && !/^data:image\/(jpeg|png|webp|gif);base64,/i.test(form.imageUrl)) return setError('Use a full image URL or upload a supported image file.')
     if (form.section === 'cards' && !form.game.trim()) return setError('Choose or enter the card game for this single.')
-    const payload = { name: form.name.trim(), description: form.description.trim(), imageUrl: form.imageUrl.trim(), price, stock, category: form.category.trim() || (form.section === 'cards' ? 'Single' : 'General'), section: form.section === 'cards' ? 'singles' as const : 'merch' as const, game: form.section === 'cards' ? form.game.trim() : undefined, setName: form.section === 'cards' ? form.setName.trim() : undefined, rarity: form.section === 'cards' ? form.rarity.trim() : undefined, condition: form.section === 'cards' ? form.condition.trim() : undefined, cardNumber: form.section === 'cards' ? form.cardNumber.trim() : undefined, tags: [...new Set(form.tags.split(',').map((tag) => tag.trim()).filter(Boolean))], published: form.published }
+    const payload = { name: form.name.trim(), description: form.description.trim(), imageUrl: form.imageUrl.trim(), additionalImages: form.additionalImages, price, stock, category: form.category.trim() || (form.section === 'cards' ? 'Single' : 'General'), section: form.section === 'cards' ? 'singles' as const : 'merch' as const, game: form.section === 'cards' ? form.game.trim() : undefined, setName: form.section === 'cards' ? form.setName.trim() : undefined, rarity: form.section === 'cards' ? form.rarity.trim() : undefined, condition: form.section === 'cards' ? form.condition.trim() : undefined, cardNumber: form.section === 'cards' ? form.cardNumber.trim() : undefined, tags: [...new Set(form.tags.split(',').map((tag) => tag.trim()).filter(Boolean))], published: form.published }
     try {
       if (editingId && editingSection === 'singles') await updateSingle(editingId, payload)
       else if (editingId) await updateMerchandise(editingId, payload)
@@ -115,6 +123,7 @@ export function AdminMerchandisePage() {
           <span className="field__hint">Uploaded images stay in the {form.section === 'cards' ? 'EMS singles catalog' : 'shared product record for EMS and POS'}. Leave blank to use the shop placeholder.</span>
         </div>
         {form.imageUrl && <><img className="merch-admin-preview" src={form.imageUrl} alt="Product preview" /><button className="text-btn" type="button" onClick={() => setForm({ ...form, imageUrl: '' })}>Remove image</button></>}
+        <ProductPhotoEditor key={gallerySession} cover={form.imageUrl} photos={form.additionalImages} onBusyChange={setPhotosBusy} onChange={(additionalImages) => setForm((current) => ({ ...current, additionalImages }))} />
         <div className="field-row">
           <label className="field"><span className="field__label">Price (PHP)</span><input type="number" min="0" step="0.01" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} placeholder="650" /></label>
           <label className="field"><span className="field__label">Stock quantity</span><input type="number" min="0" step="1" value={form.stock} onChange={(event) => setForm({ ...form, stock: event.target.value })} /></label>
@@ -123,7 +132,7 @@ export function AdminMerchandisePage() {
         <label className="field"><span className="field__label">Tags</span><input value={form.tags} onChange={(event) => setForm({ ...form, tags: event.target.value })} placeholder="TCG, Club Gear, New" /><span className="field__hint">Separate tags with commas. New tags are added as you use them.</span></label>
         <label className="merch-publish-toggle"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /><span><strong>Show in public shop</strong><small>Unpublished items stay in this admin catalog.</small></span></label>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="admin-form__actions"><button className="btn btn--primary" type="submit">{editingId ? 'Save changes' : 'Create listing'}</button>{editingId && <button className="btn btn--ghost" type="button" onClick={cancelEdit}>Cancel</button>}</div>
+        <div className="admin-form__actions"><button className="btn btn--primary" type="submit" disabled={photosBusy}>{editingId ? 'Save changes' : 'Create listing'}</button>{editingId && <button className="btn btn--ghost" type="button" onClick={cancelEdit}>Cancel</button>}</div>
       </form>
 
       <section className="admin-panel merch-admin-list">

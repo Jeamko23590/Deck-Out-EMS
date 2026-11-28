@@ -28,6 +28,7 @@ export interface Merchandise {
   name: string
   description: string
   imageUrl: string
+  additionalImages?: string[]
   price: number
   stock: number
   category: string

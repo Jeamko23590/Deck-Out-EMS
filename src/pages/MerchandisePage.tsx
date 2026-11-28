@@ -3,6 +3,9 @@ import { useApp } from '../context/AppContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { formatCurrency } from '../lib/format'
 import { Modal } from '../components/ui/Modal'
+import { ProductGallery } from '../components/ProductGallery'
+import { productPhotos } from '../lib/productPhotos'
+import '../styles/product-gallery.css'
 import { ShopCheckout } from '../components/ShopCheckout'
 import { orderItemKey, orderTotal, type OrderItem, type OrderReceipt } from '../lib/shopOrders'
 import type { Merchandise } from '../types'
@@ -19,6 +22,7 @@ const sortOptions: Array<{ value: ShopSort; label: string }> = [
 export function MerchandisePage() {
   usePageTitle('Merchandise')
   const { merchandise, singles } = useApp()
+  const [selectedProduct, setSelectedProduct] = useState<Merchandise | null>(null)
   const [section, setSection] = useState<'merch' | 'singles'>('merch')
   const [category, setCategory] = useState('All items')
   const [query, setQuery] = useState('')
@@ -146,13 +150,15 @@ export function MerchandisePage() {
           </div>
           {items.length ? <div className="merch-grid">
             {items.map((item) => <article className={`merch-card ${section === 'singles' ? 'merch-card--single' : ''}`} key={item.id}>
-              <div className="merch-card__image-wrap">
-                {item.imageUrl ? <img src={item.imageUrl} alt={item.name} loading="lazy" /> : <div className="merch-card__placeholder" aria-label="No product image">DO</div>}
+              <button type="button" className="merch-card__image-wrap product-photo-trigger" onClick={() => setSelectedProduct(item)} aria-label={`View photos and details of ${item.name}`} aria-haspopup="dialog">
+                {productPhotos(item)[0] ? <img src={productPhotos(item)[0]} alt={item.name} loading="lazy" /> : <span className="merch-card__placeholder">DO</span>}
+                {productPhotos(item)[1] && <img className="product-photo-trigger__alternate" src={productPhotos(item)[1]} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = 'none' }} />}
+                <span className="product-photo-trigger__hint">View photos{productPhotos(item).length > 1 ? ` (${productPhotos(item).length})` : ''}</span>
                 <span className="merch-card__category">{section === 'singles' ? item.game : item.category || 'Merch'}</span>
-              </div>
+              </button>
               <div className="merch-card__body">
                 {section === 'singles' && <div className="single-card__meta"><span>{item.setName || item.game}</span>{item.cardNumber && <span>#{item.cardNumber}</span>}{item.rarity && <strong>{item.rarity}</strong>}{item.condition && <em>{item.condition}</em>}</div>}
-                <div className="merch-card__heading"><h3>{item.name}</h3><strong>{formatCurrency(item.price)}</strong></div>
+                <div className="merch-card__heading"><h3><button type="button" className="product-name-trigger" onClick={() => setSelectedProduct(item)} aria-haspopup="dialog">{item.name}</button></h3><strong>{formatCurrency(item.price)}</strong></div>
                 <p>{item.description}</p>
                 {item.tags.length > 0 && <div className="merch-tags">{item.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>}
                 <div className="merch-card__foot"><span className={item.stock === 0 ? 'is-sold-out' : section === 'singles' && item.stock <= 3 ? 'is-low-stock' : ''}>{item.stock === 0 ? 'Sold out' : section === 'singles' && item.stock <= 3 ? `Only ${item.stock} left` : `${item.stock} available`}</span><span>{section === 'singles' ? item.stock > 0 ? 'Ask to see this card' : 'Unavailable' : 'Available at the cafe'}</span></div>
@@ -163,6 +169,9 @@ export function MerchandisePage() {
           <p className="merch-note">Orders are for cafe pickup. Payments and stock are confirmed by staff before collection.</p>
         </div>
       </section>
+      <Modal open={Boolean(selectedProduct)} onClose={() => setSelectedProduct(null)} title={selectedProduct?.name ?? 'Product photos'} eyebrow="Product details" size="wide">
+        {selectedProduct && <ProductGallery key={`${selectedProduct.section}-${selectedProduct.id}`} item={selectedProduct} onAdd={() => { addToCart(selectedProduct); setSelectedProduct(null) }} />}
+      </Modal>
       <Modal open={checkoutOpen} onClose={() => { if (!checkoutBusy) setCheckoutOpen(false) }} title={receipt ? 'Order submitted' : 'Your order'} eyebrow="Cafe pickup" size="wide">
         {receipt ? <div className="reg-success" role="status">
           <h3>Payment pending review</h3>
