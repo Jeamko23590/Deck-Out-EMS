@@ -67,8 +67,19 @@
 }
 .product-gallery__thumbnails button[aria-pressed="true"] { border-color: var(--accent); }
 .product-gallery__thumbnails img { width: 100%; height: 100%; object-fit: contain; }
-.product-photo-editor { min-width: 0; border: 1px solid var(--line); padding: 12px; display: grid; gap: 12px; }
-.product-photo-editor legend { padding: 0 6px; }
+.product-photo-editor { min-width: 0; border: 1px solid var(--admin-line); border-radius: 9px; }
+.product-photo-editor > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; cursor: pointer; list-style: none; color: var(--text); }
+.product-photo-editor > summary::-webkit-details-marker { display: none; }
+.product-photo-editor > summary > span { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.product-photo-editor > summary small, .product-photo-editor__count { color: var(--muted-2); font-size: 0.875rem; }
+.product-photo-editor > summary svg { flex-shrink: 0; }
+.product-photo-editor[open] > summary { border-bottom: 1px solid var(--admin-line); }
+.product-photo-editor[open] > summary svg { transform: rotate(180deg); }
+.product-photo-editor > summary:focus-visible, .product-photo-editor .merch-image-drop:focus-visible { outline: 2px solid var(--admin-amber); outline-offset: 2px; }
+.product-photo-editor__content { min-width: 0; margin: 0; padding: 14px; border: 0; display: grid; gap: 12px; }
+.product-photo-editor .merch-image-drop { width: 100%; background: transparent; color: var(--text); font: inherit; }
+.product-photo-editor .merch-image-drop.is-dragging, .product-photo-editor .merch-image-drop:hover:not(:disabled) { background: var(--admin-amber-soft); }
+.product-photo-editor .merch-image-drop:disabled { cursor: default; opacity: 0.6; }
 .product-photo-editor p, .product-photo-editor small { color: var(--muted); }
 .product-photo-editor__photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 12px; }
 .product-photo-editor__photos > div { display: grid; justify-items: start; gap: 8px; }

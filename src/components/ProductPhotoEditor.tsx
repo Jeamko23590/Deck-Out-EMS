@@ -11,6 +11,10 @@ export function ProductPhotoEditor({ cover, photos, onChange, onBusyChange }: {
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [imageMode, setImageMode] = useState<'url' | 'upload'>('upload')
+  const [isDragging, setIsDragging] = useState(false)
+  const imageInput = useRef<HTMLInputElement>(null)
+  const reading = useRef(false)
   const mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
 
@@ -23,29 +27,13 @@ export function ProductPhotoEditor({ cover, photos, onChange, onBusyChange }: {
     setUrl('')
   }
 
-  return <fieldset className="product-photo-editor" disabled={busy}>
-    <legend>Additional photos ({photos.length}/5)</legend>
-    <p>Show other angles, packaging, or the front and back of a single. The first extra photo is the hover preview.</p>
-    <label className="field"><span className="field__label">Additional photo URL</span>
-      <input type="url" value={url} maxLength={2048} onChange={(event) => setUrl(event.target.value)} placeholder="https://…" />
-    </label>
-    <button type="button" className="btn btn--ghost btn--small" disabled={photos.length >= 5 || !url.trim()} onClick={() => {
-      try {
-        const parsed = new URL(url.trim())
-        if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error()
-        append([url.trim()])
-      } catch { setError('Enter a full http or https image URL.') }
-    }}>Add photo URL</button>
-    <label className="field"><span className="field__label">Upload additional photos</span>
-      <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" disabled={photos.length >= 5}
-        onChange={async (event) => {
-          const files = Array.from(event.target.files ?? [])
-          event.target.value = ''
-          if (!files.length) return
+  const uploadFiles = async (files: File[]) => {
+          if (!files.length || reading.current) return
           if (files.length + photos.length > 5) { setError('Add up to five additional photos.'); return }
           if (files.some((file) => !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type) || !file.size || file.size > 4 * 1024 * 1024)) {
             setError('Choose JPG, PNG, WebP or GIF files up to 4 MB each.'); return
           }
+          reading.current = true
           setBusy(true)
           onBusyChange(true)
           try {
@@ -59,11 +47,52 @@ export function ProductPhotoEditor({ cover, photos, onChange, onBusyChange }: {
           } catch (cause) {
             if (mounted.current) setError(cause instanceof Error ? cause.message : 'Unable to load photos.')
           } finally {
+            reading.current = false
             if (mounted.current) { setBusy(false); onBusyChange(false) }
           }
-        }} />
-    </label>
-    <small>Up to 4 MB each. Use smaller photos if the combined gallery exceeds the upload limit.</small>
+  }
+
+  return <details className="product-photo-editor">
+    <summary>
+      <span>Additional photos <span className="product-photo-editor__count">({photos.length}/5)</span><small>Optional</small></span>
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+    </summary>
+    <fieldset className="product-photo-editor__content" disabled={busy}>
+      <legend className="sr-only">Additional product photos</legend>
+      <p>Show other angles, packaging, or the front and back of a single. The first extra photo is the hover preview.</p>
+      <div className="merch-image-mode" role="group" aria-label="Choose additional photo source">
+        <button type="button" aria-pressed={imageMode === 'url'} className={imageMode === 'url' ? 'is-active' : ''} onClick={() => setImageMode('url')}>Image URL</button>
+        <button type="button" aria-pressed={imageMode === 'upload'} className={imageMode === 'upload' ? 'is-active' : ''} onClick={() => setImageMode('upload')}>Upload images</button>
+      </div>
+      {imageMode === 'url' ? <>
+        <label className="field"><span className="field__label">Additional photo URL</span>
+          <input type="text" inputMode="url" value={url} maxLength={2048} onChange={(event) => setUrl(event.target.value)} placeholder="https://..." />
+        </label>
+        <button type="button" className="btn btn--ghost btn--small" disabled={photos.length >= 5 || !url.trim()} onClick={() => {
+          try {
+            const parsed = new URL(url.trim())
+            if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error()
+            append([url.trim()])
+          } catch { setError('Enter a full http or https image URL.') }
+        }}>Add photo URL</button>
+      </> : <>
+        <input ref={imageInput} className="merch-image-input" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" disabled={photos.length >= 5}
+          tabIndex={-1} aria-label="Upload additional photos"
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? [])
+            event.target.value = ''
+            void uploadFiles(files)
+          }} />
+        <button type="button" className={`merch-image-drop${isDragging ? ' is-dragging' : ''}`} disabled={photos.length >= 5}
+          onClick={() => imageInput.current?.click()}
+          onDragOver={(event) => { event.preventDefault(); if (!busy && photos.length < 5) setIsDragging(true) }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(event) => { event.preventDefault(); setIsDragging(false); if (!busy) void uploadFiles(Array.from(event.dataTransfer.files)) }}>
+          <strong>{photos.length >= 5 ? 'All five photo slots are filled' : 'Drop images here or browse files'}</strong>
+          <span>JPG, PNG, WebP, or GIF &middot; up to 4 MB each</span>
+        </button>
+      </>}
+      <span className="field__hint">Add up to five extra photos. Use smaller images if the combined gallery exceeds the upload limit.</span>
     {busy && <p role="status">Reading photos…</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="product-photo-editor__photos">
@@ -75,5 +104,6 @@ export function ProductPhotoEditor({ cover, photos, onChange, onBusyChange }: {
         <button type="button" className="text-btn" aria-label={`Remove additional photo ${index + 1}`} onClick={() => onChange(photos.filter((_, position) => position !== index))}>Remove</button>
       </div>)}
     </div>
-  </fieldset>
+    </fieldset>
+  </details>
 }
