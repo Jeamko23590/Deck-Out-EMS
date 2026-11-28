@@ -7,7 +7,6 @@ import { EmptyState } from './ui/EmptyState'
 interface LeaderboardProps {
   initialGame?: GameSlug | 'all'
   showGameFilter?: boolean
-  showRegionFilter?: boolean
 }
 
 const sortLabels: Record<LeaderboardSort, string> = {
@@ -20,27 +19,20 @@ const sortLabels: Record<LeaderboardSort, string> = {
 export function Leaderboard({
   initialGame = 'all',
   showGameFilter = true,
-  showRegionFilter = true,
 }: LeaderboardProps) {
   const [game, setGame] = useState<GameSlug | 'all'>(initialGame)
   const [sort, setSort] = useState<LeaderboardSort>('points')
-  const [region, setRegion] = useState('all')
   const { leaderboard } = useApp()
-
-  const regions = useMemo(
-    () => Array.from(new Set(leaderboard.map((entry) => entry.region))).sort(),
-    [leaderboard],
-  )
 
   const rows = useMemo(() => {
     const filtered = leaderboard.filter(
       (entry) =>
-        (game === 'all' || entry.game === game) && (region === 'all' || entry.region === region),
+        (game === 'all' || entry.game === game),
     )
     return [...filtered].sort((a, b) => (b[sort] ?? 1000) - (a[sort] ?? 1000) || a.player.localeCompare(b.player))
-  }, [leaderboard, game, region, sort])
+  }, [leaderboard, game, sort])
 
-  const isFiltered = game !== 'all' || region !== 'all' || sort !== 'points'
+  const isFiltered = game !== 'all' || sort !== 'points'
 
   return (
     <div className="leaderboard">
@@ -57,19 +49,6 @@ export function Leaderboard({
                 {games.map((item) => (
                   <option key={item.slug} value={item.slug}>
                     {item.shortName}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {showRegionFilter && (
-            <label className="select-field">
-              <span>Region</span>
-              <select value={region} onChange={(event) => setRegion(event.target.value)}>
-                <option value="all">All regions</option>
-                {regions.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
                   </option>
                 ))}
               </select>
@@ -97,7 +76,6 @@ export function Leaderboard({
               className="text-btn"
               onClick={() => {
                 setGame(initialGame)
-                setRegion('all')
                 setSort('points')
               }}
             >
@@ -109,7 +87,7 @@ export function Leaderboard({
 
       {rows.length === 0 ? (
         <EmptyState title="No ranked players">
-          No competitors match this region and game combination. Try resetting the filters.
+          No competitors match this game. Try resetting the filters.
         </EmptyState>
       ) : (
         <div className="lb" role="table" aria-label="Player leaderboard">
@@ -162,7 +140,7 @@ export function Leaderboard({
       )}
 
       <p className="leaderboard__note">
-        Standings from published event results. Rank recalculates based on the selected game, region
+        Standings from published event results. Rank recalculates based on the selected game
         and sort metric. Not an official ranking.
       </p>
     </div>

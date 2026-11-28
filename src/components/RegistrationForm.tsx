@@ -8,7 +8,6 @@ type FormState = {
   name: string
   email: string
   tag: string
-  region: string
   paymentProof: string
   method: PaymentMethod
   reference: string
@@ -20,25 +19,12 @@ const initialForm: FormState = {
   name: '',
   email: '',
   tag: '',
-  region: '',
   method: 'Digital',
   paymentProof: '',
   reference: '',
   note: '',
   consent: false,
 }
-
-const regions = [
-  'Metro Manila',
-  'Cebu',
-  'Davao',
-  'Pampanga',
-  'Baguio',
-  'Iloilo',
-  'Cavite',
-  'Laguna',
-  'Other PH region',
-]
 
 const paymentMethods: PaymentMethod[] = ['Digital', 'Card']
 
@@ -69,7 +55,6 @@ export function RegistrationForm({
       next.email = 'Enter a valid email address.'
     }
     if (form.tag.trim().length < 3) next.tag = 'Gamer tag must be at least 3 characters.'
-    if (!form.region) next.region = 'Choose your region.'
     if (form.reference.trim().length < 5) {
       next.reference = 'Enter the reference number from your payment.'
     }
@@ -88,7 +73,6 @@ export function RegistrationForm({
       name: form.name,
       email: form.email,
       tag: form.tag,
-      region: form.region,
       method: form.method,
       paymentProof: form.paymentProof,
       reference: form.reference,
@@ -193,7 +177,7 @@ export function RegistrationForm({
         </label>
       </div>
 
-      <div className="field-row">
+      <div>
         <label className="field">
           <span className="field__label">Gamer tag</span>
           <input
@@ -204,22 +188,6 @@ export function RegistrationForm({
             placeholder="SPINSTAR"
           />
           {errors.tag && <span className="field__error">{errors.tag}</span>}
-        </label>
-        <label className="field">
-          <span className="field__label">Region</span>
-          <select
-            value={form.region}
-            onChange={(event) => update('region', event.target.value)}
-            aria-invalid={Boolean(errors.region)}
-          >
-            <option value="">Select region</option>
-            {regions.map((region) => (
-              <option key={region} value={region}>
-                {region}
-              </option>
-            ))}
-          </select>
-          {errors.region && <span className="field__error">{errors.region}</span>}
         </label>
       </div>
 

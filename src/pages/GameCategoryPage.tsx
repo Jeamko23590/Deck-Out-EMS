@@ -189,7 +189,6 @@ export function GameCategoryPage() {
               <Leaderboard
                 initialGame={game.slug}
                 showGameFilter={false}
-                showRegionFilter={false}
               />
             </div>
           )}

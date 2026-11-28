@@ -89,7 +89,7 @@ export function HomePage() {
           <SectionHeader
             kicker="Season standings"
             title="Circuit leaders"
-            description="The top point earners across the 2026 season. Filter the full leaderboard by game, region and metric."
+            description="The top point earners across the 2026 season. Filter the full leaderboard by game and metric."
             action={<ArrowLink to="/rankings" label="Full rankings" />}
           />
 

@@ -214,7 +214,7 @@ export function AdminEventDetailPage() {
                       <td>
                         <strong>{registration.playerName}</strong>
                         <span className="admin-table__sub">
-                          @{registration.tag} · {registration.region}
+                          @{registration.tag}
                         </span>
                       </td>
                       <td>

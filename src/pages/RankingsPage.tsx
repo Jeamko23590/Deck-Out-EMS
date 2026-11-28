@@ -30,7 +30,7 @@ export function RankingsPage() {
                 <span className="text-dim">& leaders.</span>
               </h1>
               <p className="page-hero__lede">
-                Circuit points across every game system. Filter by game, region or sort metric to see
+                Circuit points across every game system. Filter by game or sort metric to see
                 who is setting the pace.
               </p>
             </div>
@@ -62,7 +62,6 @@ export function RankingsPage() {
                   <p>{entry.team}</p>
                   <div className="podium__meta">
                     <span>{game.shortName}</span>
-                    <span>{entry.region}</span>
                     <span>{entry.wins} wins</span>
                   </div>
                 </article>

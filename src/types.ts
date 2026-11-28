@@ -147,7 +147,6 @@ export interface LeaderboardEntry {
   firsts: number
   seconds: number
   thirds: number
-  region: string
   country: string
 }
 
@@ -180,7 +179,6 @@ export interface Registration {
   playerName: string
   email: string
   tag: string
-  region: string
   entryFee: number
   registrationStatus: RegistrationStatus
   payment: PaymentRecord

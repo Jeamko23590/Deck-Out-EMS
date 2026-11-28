@@ -37,7 +37,6 @@ export interface RegistrationInput {
   name: string
   email: string
   tag: string
-  region: string
   paymentProof: string
   method: PaymentMethod
   reference: string
