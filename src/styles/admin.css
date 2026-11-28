@@ -42,6 +42,10 @@
 .merch-catalog-controls__search { grid-column: 1 / -1; }
 .merch-catalog-controls > .text-btn { justify-self: start; }
 .merch-catalog-feedback { margin-bottom: 12px; color: var(--admin-amber); }
+.merch-catalog-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding-top: 16px; margin-top: 12px; border-top: 1px solid var(--admin-line); }
+.merch-catalog-pagination .field { margin: 0; width: 120px; }
+.merch-catalog-pagination p, .merch-catalog-pagination__actions > span { color: var(--muted-2); font-size: 0.875rem; }
+.merch-catalog-pagination__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .merch-admin-item__actions .merch-catalog-delete { color: #ff9b9f; }
 @media (max-width: 480px) { .merch-catalog-controls { grid-template-columns: minmax(0, 1fr); } }
 .merch-admin-items { display: flex; flex-direction: column; }

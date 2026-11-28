@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
 import { ProductPhotoEditor } from '../../components/ProductPhotoEditor'
 import { photoBudgetError } from '../../lib/productPhotos'
 import { Link } from 'react-router-dom'
@@ -35,6 +35,8 @@ export function AdminMerchandisePage() {
   const [editingSection, setEditingSection] = useState<'merch' | 'singles' | null>(null)
   const [form, setForm] = useState<MerchandiseForm>(blankForm)
   const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
   const [search, setSearch] = useState('')
   const [sectionFilter, setSectionFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -65,8 +67,14 @@ export function AdminMerchandisePage() {
         (stockFilter === 'all' || (stockFilter === 'in-stock' ? item.stock > 0 : item.stock === 0))
     })
   }, [listings, search, sectionFilter, statusFilter, categoryFilter, stockFilter])
+  const pageCount = Math.max(1, Math.ceil(filteredListings.length / pageSize))
+  const currentPage = Math.min(page, pageCount)
+  const pageStart = (currentPage - 1) * pageSize
+  const visibleListings = filteredListings.slice(pageStart, pageStart + pageSize)
+  // Keep the selected page valid after deleting or unpublishing its last item.
+  useEffect(() => { setPage((current) => Math.min(current, pageCount)) }, [pageCount])
   const hasFilters = Boolean(search || sectionFilter !== 'all' || statusFilter !== 'all' || categoryFilter !== 'all' || stockFilter !== 'all')
-  const resetFilters = () => { setSearch(''); setSectionFilter('all'); setStatusFilter('all'); setCategoryFilter('all'); setStockFilter('all') }
+  const resetFilters = () => { setPage(1); setSearch(''); setSectionFilter('all'); setStatusFilter('all'); setCategoryFilter('all'); setStockFilter('all') }
   const changeListing = async (item: Merchandise, action: 'publish' | 'delete') => {
     if (catalogAction.current || (action === 'delete' && emsRole !== 'admin')) return
     if (action === 'delete' && !window.confirm(`Delete "${item.name}" from the EMS catalog? It will disappear from the shop and this list. Order history and shared POS records will be retained.`)) return
@@ -183,17 +191,17 @@ export function AdminMerchandisePage() {
       <section className="admin-panel merch-admin-list">
         <div className="admin-panel__head"><div><p className="eyebrow">EMS catalog</p><h2>{filteredListings.length} of {listings.length} listings</h2></div></div>
         <div className="merch-catalog-controls">
-          <label className="field merch-catalog-controls__search"><span className="field__label">Search catalog</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, tag, card number, or set" /></label>
-          <label className="field"><span className="field__label">Section</span><select value={sectionFilter} onChange={(event) => setSectionFilter(event.target.value)}><option value="all">All sections</option><option value="merch">Merchandise</option><option value="singles">Singles</option></select></label>
-          <label className="field"><span className="field__label">Status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="published">Published</option><option value="unpublished">Unpublished</option></select></label>
-          <label className="field"><span className="field__label">Category</span><select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="all">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
-          <label className="field"><span className="field__label">Stock</span><select value={stockFilter} onChange={(event) => setStockFilter(event.target.value)}><option value="all">All stock levels</option><option value="in-stock">In stock</option><option value="sold-out">Sold out</option></select></label>
+          <label className="field merch-catalog-controls__search"><span className="field__label">Search catalog</span><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Name, tag, card number, or set" /></label>
+          <label className="field"><span className="field__label">Section</span><select value={sectionFilter} onChange={(event) => { setSectionFilter(event.target.value); setPage(1) }}><option value="all">All sections</option><option value="merch">Merchandise</option><option value="singles">Singles</option></select></label>
+          <label className="field"><span className="field__label">Status</span><select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1) }}><option value="all">All statuses</option><option value="published">Published</option><option value="unpublished">Unpublished</option></select></label>
+          <label className="field"><span className="field__label">Category</span><select value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setPage(1) }}><option value="all">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
+          <label className="field"><span className="field__label">Stock</span><select value={stockFilter} onChange={(event) => { setStockFilter(event.target.value); setPage(1) }}><option value="all">All stock levels</option><option value="in-stock">In stock</option><option value="sold-out">Sold out</option></select></label>
           {hasFilters && <button type="button" className="text-btn" onClick={resetFilters}>Clear filters</button>}
         </div>
         {catalogError && <p className="form-error" role="alert">{catalogError}</p>}
         {catalogFeedback && <p className="merch-catalog-feedback" role="status">{catalogFeedback}</p>}
-        {filteredListings.length ? <div className="merch-admin-items">{filteredListings.map((item) => <article key={`${item.section}-${item.id}`} className="merch-admin-item">
-          {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <div className="merch-admin-item__placeholder">DO</div>}
+        {filteredListings.length ? <div className="merch-admin-items">{visibleListings.map((item) => <article key={`${item.section}-${item.id}`} className="merch-admin-item">
+          {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" decoding="async" width={64} height={64} /> : <div className="merch-admin-item__placeholder">DO</div>}
           <div className="merch-admin-item__details"><strong>{item.name}</strong><span>{item.section === 'singles' ? `Single · ${item.game} · ${item.setName ?? ''} · ` : 'Merchandise · '}{item.category} · {item.stock} in stock · {formatCurrency(item.price)}</span><div className="merch-tags">{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</div></div>
           <div className="merch-admin-item__actions">
             <span className={`status ${item.published ? 'status--upcoming' : 'status--draft'}`}>{item.published ? 'Published' : 'Unpublished'}</span>
@@ -202,6 +210,19 @@ export function AdminMerchandisePage() {
             {emsRole === 'admin' && <button className="text-btn merch-catalog-delete" type="button" disabled={catalogBusy} onClick={() => void changeListing(item, 'delete')}>Delete</button>}
           </div>
         </article>)}</div> : <div className="admin-empty"><strong>{listings.length ? 'No listings match your filters.' : 'No listings yet.'}</strong><span>{listings.length ? 'Try another search or clear the filters.' : 'Add a listing using the form.'}</span></div>}
+        <nav className="merch-catalog-pagination" aria-label="Catalog pagination">
+          <label className="field"><span className="field__label">Items per page</span>
+            <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1) }}>
+              {[10, 20, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </label>
+          <p role="status" aria-live="polite">{filteredListings.length ? `Showing ${pageStart + 1}-${pageStart + visibleListings.length} of ${filteredListings.length}` : 'No listings to display'}</p>
+          <div className="merch-catalog-pagination__actions">
+            <button type="button" className="btn btn--ghost btn--small" disabled={currentPage === 1 || catalogBusy} onClick={() => setPage(currentPage - 1)}>Previous</button>
+            <span>Page {currentPage} of {pageCount}</span>
+            <button type="button" className="btn btn--ghost btn--small" disabled={currentPage === pageCount || catalogBusy} onClick={() => setPage(currentPage + 1)}>Next</button>
+          </div>
+        </nav>
       </section>
     </div>
   </div>
