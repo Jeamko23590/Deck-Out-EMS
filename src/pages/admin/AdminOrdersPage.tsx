@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { PaymentProofReview } from '../../components/PaymentProof'
 import { Modal } from '../../components/ui/Modal'
 import { emsApi } from '../../lib/api'
 import { formatCurrency, formatDateTime, paymentStatusLabel } from '../../lib/format'
@@ -82,6 +83,7 @@ export function AdminOrdersPage() {
         <div className="shop-cart-items">{selected.items.map((item) => <div className="shop-cart-item" key={orderItemKey(item)}><span>{item.name} <small>({item.kind})</small></span><span>{item.quantity} × {formatCurrency(item.unitPrice)}</span><strong>{formatCurrency(Math.round(item.unitPrice * 100) * item.quantity / 100)}</strong></div>)}</div>
         <p><strong>Total: {formatCurrency(selected.total)}</strong></p>
         {selected.note && <p>Customer note: {selected.note}</p>}
+        <PaymentProofReview value={selected.paymentProof} />
         <h3>Review trail</h3>
         <ol className="shop-order-history">{selected.history.map((entry, index) => <li key={`${entry.at}:${index}`}><strong>{entry.action}</strong> · {entry.actor} · {formatDateTime(entry.at)}{entry.note && <p>{entry.note}</p>}</li>)}</ol>
         {['pending', 'ready'].includes(selected.status) && <>

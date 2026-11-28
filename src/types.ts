@@ -14,7 +14,10 @@ export type PublicTournamentStatus = Exclude<TournamentStatus, 'draft'>
 
 export type TournamentFormat = 'Online' | 'Offline' | 'Hybrid'
 
-export type PaymentMethod = 'GCash' | 'Maya' | 'Bank transfer' | 'Cash at counter'
+export type PaymentMethod = 'Digital' | 'Card'
+
+// Retained for displaying payment records created before the method update.
+export type StoredPaymentMethod = PaymentMethod | 'GCash' | 'Maya' | 'Bank transfer' | 'Cash at counter'
 
 export type PaymentStatus = 'pending' | 'verified' | 'rejected' | 'refunded'
 
@@ -158,7 +161,8 @@ export interface PaymentReviewEvent {
 }
 
 export interface PaymentRecord {
-  method: PaymentMethod
+  method: StoredPaymentMethod
+  paymentProof?: string
   reference: string
   note?: string
   submittedAt: string

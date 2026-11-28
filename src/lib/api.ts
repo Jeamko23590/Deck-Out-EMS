@@ -1,4 +1,4 @@
-import type { ApprovedPlayer, EloHistoryEntry, LeaderboardEntry, Merchandise, PaymentStatus, Registration, Tournament, TournamentResult } from '../types'
+import type { ApprovedPlayer, EloHistoryEntry, LeaderboardEntry, Merchandise, PaymentMethod, PaymentStatus, Registration, Tournament, TournamentResult } from '../types'
 import type { CreateOrderInput, OrderAction, OrderReceipt, ShopOrder } from './shopOrders'
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '')
@@ -113,7 +113,7 @@ export const emsApi = {
   },
   registrations: {
     listAdmin: async () => (await request<{ registrations: Registration[] }>('/registrations')).registrations,
-    create: (value: { tournamentId: string; name: string; email: string; tag: string; region: string; method: string; reference: string; note?: string }) => request<{ registration: Registration }>('/registrations', json('POST', value)),
+    create: (value: { tournamentId: string; name: string; email: string; tag: string; region: string; method: PaymentMethod; reference: string; paymentProof: string; note?: string }) => request<{ registration: Registration }>('/registrations', json('POST', value)),
     reviewPayment: (id: string, status: PaymentStatus, note: string) => request<{ registration: Registration }>(`/registrations/${encodeURIComponent(id)}/payment`, json('PATCH', { paymentStatus: status, note })),
     setStatus: (id: string, registrationStatus: Registration['registrationStatus']) => request<{ registration: Registration }>(`/registrations/${encodeURIComponent(id)}/status`, json('PATCH', { registrationStatus })),
   },

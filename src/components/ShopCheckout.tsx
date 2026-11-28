@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { PaymentProofUpload } from './PaymentProof'
 import { emsApi } from '../lib/api'
 import { formatCurrency } from '../lib/format'
 import { orderItemKey, orderTotal, shopPaymentMethods, type OrderItem, type OrderReceipt } from '../lib/shopOrders'
@@ -13,7 +14,8 @@ export function ShopCheckout({ items, onQuantityChange, onComplete, onBusyChange
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const [method, setMethod] = useState<PaymentMethod>('GCash')
+  const [method, setMethod] = useState<PaymentMethod>('Digital')
+  const [paymentProof, setPaymentProof] = useState('')
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')
   const [consent, setConsent] = useState(false)
@@ -25,8 +27,9 @@ export function ShopCheckout({ items, onQuantityChange, onComplete, onBusyChange
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (submitting.current || !items.length) return
+    if (!paymentProof) { setError('Upload your payment screenshot before submitting.'); return }
     const payload = { name: name.trim(), email: email.trim(), phone: phone.trim(), method,
-      reference: method === 'Cash at counter' ? '' : reference.trim(), note: note.trim(), consent,
+      reference: reference.trim(), paymentProof, note: note.trim(), consent,
       items: items.map(({ kind, id, quantity, unitPrice }) => ({ kind, id, quantity, unitPrice })) }
     const signature = JSON.stringify(payload)
     const attempt = submission.current?.signature === signature
@@ -70,13 +73,14 @@ export function ShopCheckout({ items, onQuantityChange, onComplete, onBusyChange
       <label className="field"><span className="field__label">Contact number</span><input type="tel" required minLength={7} maxLength={40} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
       <div className="field-row">
         <label className="field"><span className="field__label">Payment method</span><select value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>{shopPaymentMethods.map((value) => <option key={value}>{value}</option>)}</select></label>
-        {method !== 'Cash at counter' && <label className="field"><span className="field__label">Payment reference</span><input required minLength={5} maxLength={160} value={reference} onChange={(event) => setReference(event.target.value)} /></label>}
+        <label className="field"><span className="field__label">Payment reference</span><input required minLength={5} maxLength={160} value={reference} onChange={(event) => setReference(event.target.value)} /></label>
       </div>
-      <p className="reg-form__section-copy">{method === 'Cash at counter' ? 'Pay at the cafe counter. Staff will verify the payment before handing over your order.' : 'Confirm payment details and availability with the cafe, then submit your transfer reference here. This form does not charge your account.'}</p>
+      <p className="reg-form__section-copy">Confirm payment details and availability with the cafe, then submit your payment reference and screenshot. Digital and card payments require admin or staff verification. This form does not charge your account.</p>
+      <PaymentProofUpload value={paymentProof} onChange={setPaymentProof} disabled={busy} />
       <label className="field"><span className="field__label">Note (optional)</span><textarea maxLength={2000} rows={3} value={note} onChange={(event) => setNote(event.target.value)} /></label>
       <label className="check-field"><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} /><span>I confirm my order and payment details are accurate. I understand this is a pickup request pending staff review and stock confirmation.</span></label>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="btn btn--primary" disabled={busy || !items.length}>{busy ? 'Submitting order…' : 'Submit order for review'}</button>
+      <button className="btn btn--primary" disabled={busy || !items.length || !paymentProof}>{busy ? 'Submitting order…' : 'Submit order for review'}</button>
     </fieldset>
   </form>
 }

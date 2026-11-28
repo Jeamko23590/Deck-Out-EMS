@@ -1,3 +1,4 @@
+import { PaymentProofReview } from '../../components/PaymentProof'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Modal } from '../../components/ui/Modal'
@@ -328,6 +329,8 @@ export function AdminPaymentsPage() {
                 <dd>{formatDateTime(selected.payment.submittedAt)}</dd>
               </div>
             </dl>
+
+            <PaymentProofReview value={selected.payment.paymentProof} />
 
             {selected.payment.note && (
               <div className="payment-review__note">

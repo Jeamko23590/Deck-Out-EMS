@@ -1,4 +1,4 @@
-import type { PaymentMethod, PaymentStatus } from '../types'
+import type { PaymentMethod, StoredPaymentMethod, PaymentStatus } from '../types'
 
 export type OrderAction = 'verified' | 'rejected' | 'refunded' | 'collected' | 'cancelled'
 export interface OrderItem {
@@ -19,7 +19,8 @@ export interface ShopOrder extends OrderReceipt {
   name: string
   email: string
   phone: string
-  method: PaymentMethod
+  method: StoredPaymentMethod
+  paymentProof?: string
   paymentReference: string
   note: string
   items: OrderItem[]
@@ -27,6 +28,7 @@ export interface ShopOrder extends OrderReceipt {
   createdAt: string
 }
 export interface CreateOrderInput {
+  paymentProof: string
   requestKey: string
   name: string
   email: string
@@ -38,6 +40,6 @@ export interface CreateOrderInput {
   items: Array<Omit<OrderItem, 'name'>>
 }
 
-export const shopPaymentMethods: PaymentMethod[] = ['GCash', 'Maya', 'Bank transfer', 'Cash at counter']
+export const shopPaymentMethods: PaymentMethod[] = ['Digital', 'Card']
 export const orderItemKey = (item: Pick<OrderItem, 'kind' | 'id'>) => `${item.kind}:${item.id}`
 export const orderTotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + Math.round(item.unitPrice * 100) * item.quantity, 0) / 100

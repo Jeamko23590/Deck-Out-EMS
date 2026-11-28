@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { PaymentMethod, Registration, Tournament } from '../types'
 import { formatCurrency, formatDateTime } from '../lib/format'
+import { PaymentProofUpload } from './PaymentProof'
 import { useApp } from '../context/AppContext'
 
 type FormState = {
@@ -8,6 +9,7 @@ type FormState = {
   email: string
   tag: string
   region: string
+  paymentProof: string
   method: PaymentMethod
   reference: string
   note: string
@@ -19,7 +21,8 @@ const initialForm: FormState = {
   email: '',
   tag: '',
   region: '',
-  method: 'GCash',
+  method: 'Digital',
+  paymentProof: '',
   reference: '',
   note: '',
   consent: false,
@@ -37,7 +40,7 @@ const regions = [
   'Other PH region',
 ]
 
-const paymentMethods: PaymentMethod[] = ['GCash', 'Maya', 'Bank transfer', 'Cash at counter']
+const paymentMethods: PaymentMethod[] = ['Digital', 'Card']
 
 export function RegistrationForm({
   tournament,
@@ -70,6 +73,7 @@ export function RegistrationForm({
     if (form.reference.trim().length < 5) {
       next.reference = 'Enter the reference number from your payment.'
     }
+    if (!form.paymentProof) next.paymentProof = 'Upload your payment screenshot.'
     if (!form.consent) next.consent = 'Confirm the entry and payment reference details are accurate.'
     setErrors(next)
     return Object.keys(next).length === 0
@@ -86,6 +90,7 @@ export function RegistrationForm({
       tag: form.tag,
       region: form.region,
       method: form.method,
+      paymentProof: form.paymentProof,
       reference: form.reference,
       note: form.note,
     })
@@ -109,7 +114,7 @@ export function RegistrationForm({
         <h3>Seat requested, {form.name.trim().split(' ')[0]}.</h3>
         <p className="reg-success__copy">
           Your entry for <strong>{tournament.title}</strong> is in the Admin review queue. A
-          staff member will verify the reference before confirming your seat.
+          staff member will verify the reference and screenshot before confirming your seat.
         </p>
         <div className="reg-success__code">
           <span>Registration reference</span>
@@ -255,6 +260,9 @@ export function RegistrationForm({
         </label>
       </div>
 
+      <PaymentProofUpload value={form.paymentProof} onChange={(value) => update('paymentProof', value)} disabled={status === 'submitting'} />
+      {errors.paymentProof && <span className="field__error">{errors.paymentProof}</span>}
+
       <label className="field">
         <span className="field__label">Payment note <em>optional</em></span>
         <textarea
@@ -288,7 +296,7 @@ export function RegistrationForm({
         <button type="button" className="btn btn--ghost" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="btn btn--primary" disabled={status === 'submitting'}>
+        <button type="submit" className="btn btn--primary" disabled={status === 'submitting' || !form.paymentProof}>
           {status === 'submitting' ? 'Submitting entry…' : `Submit entry · ${formatCurrency(tournament.entryFee)}`}
         </button>
       </div>
