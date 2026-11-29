@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { HeroSection } from '../components/HeroSection'
+import { LandingHero } from '../components/LandingHero'
 import { GameCategorySection } from '../components/GameCategorySection'
 import { TournamentCollection } from '../components/TournamentCollection'
 import { ResultsGrid } from '../components/ResultsGrid'
@@ -38,7 +38,7 @@ export function HomePage() {
 
   return (
     <>
-      <HeroSection />
+      <LandingHero />
 
       <GameCategorySection />
 

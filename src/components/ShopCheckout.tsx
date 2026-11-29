@@ -68,7 +68,7 @@ export function ShopCheckout({ items, onQuantityChange, onComplete, onBusyChange
       <div className="reg-form__section"><strong>Order total</strong><span className="reg-form__amount">{formatCurrency(orderTotal(items))}</span></div>
       <div className="field-row">
         <label className="field"><span className="field__label">Full name</span><input required minLength={2} maxLength={160} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} /></label>
-        <label className="field"><span className="field__label">Email</span><input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+        <label className="field"><span className="field__label">Confirmation email</span><input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /><span className="field__hint">We will email your order confirmation here after payment verification.</span></label>
       </div>
       <label className="field"><span className="field__label">Contact number</span><input type="tel" required minLength={7} maxLength={40} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
       <div className="field-row">

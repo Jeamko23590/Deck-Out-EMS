@@ -25,6 +25,7 @@ const heroArtworkPosition: Record<string, string> = {
   'flesh-and-blood': '50% 38%',
 }
 
+/** @deprecated The home page now uses LandingHero with the club campaign artwork. */
 export function HeroSection() {
   const { tournaments, results } = useApp()
   const publicTournaments = tournaments.filter(isPublicTournament)

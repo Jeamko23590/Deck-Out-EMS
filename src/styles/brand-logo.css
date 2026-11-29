@@ -1,0 +1,22 @@
+/* Frame the wordmark inside the supplied square PNG's empty margins. */
+.brand-wordmark {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 132px;
+  height: 44px;
+  overflow: hidden;
+}
+.brand-wordmark img {
+  position: absolute;
+  width: 108%;
+  max-width: none;
+  height: auto;
+  left: -4%;
+  top: 50%;
+  transform: translateY(-44.9%);
+  border-radius: 0;
+}
+@media (max-width: 600px) {
+  .brand-wordmark { width: 114px; height: 38px; }
+}

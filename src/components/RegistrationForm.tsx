@@ -164,15 +164,18 @@ export function RegistrationForm({
           {errors.name && <span className="field__error">{errors.name}</span>}
         </label>
         <label className="field">
-          <span className="field__label">Email address</span>
+          <span className="field__label">Confirmation email</span>
           <input
             type="email"
+            required
+            maxLength={254}
             value={form.email}
             onChange={(event) => update('email', event.target.value)}
             aria-invalid={Boolean(errors.email)}
             autoComplete="email"
             placeholder="mika@example.com"
           />
+          <span className="field__hint">We will email your event confirmation here after payment verification and seat confirmation.</span>
           {errors.email && <span className="field__error">{errors.email}</span>}
         </label>
       </div>

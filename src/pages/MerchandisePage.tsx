@@ -74,13 +74,13 @@ export function MerchandisePage() {
   return (
     <div className="merch-page">
       <section className="merch-hero">
+        <img className="merch-hero__art" src={`${import.meta.env.BASE_URL}images/categories/merch-hero.webp`} alt="Decked Out black and yellow jerseys, displayed on their own and worn by two models" fetchPriority="high" width={1774} height={887} />
         <div className="container merch-hero__inner">
-          <div>
+          <div className="merch-hero__copy">
             <p className="eyebrow"><span className="eyebrow__bar" />The Decked Out shop</p>
-            <h1>Gear for<br /><span>your next round.</span></h1>
+            <h1>Gear for<br /><span>your next<br />round.</span></h1>
             <p>Club essentials, table-ready accessories, and cafe favorites. Find your next tournament day staple.</p>
           </div>
-          <div className="merch-hero__mark" aria-hidden="true">DO<span>SHOP</span></div>
         </div>
       </section>
 
