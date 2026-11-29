@@ -1,6 +1,6 @@
 import type { Game, GameSlug } from '../types'
 
-export const games: Game[] = [
+const coreGames: Game[] = [
   {
     slug: 'beyblade',
     name: 'BEYBLADE',
@@ -114,6 +114,89 @@ export const games: Game[] = [
     seasonLabel: 'CRIMSON CIRCUIT',
   },
 ]
+
+export const moreGames: Game[] = [
+  {
+    "slug": "marvel-rush",
+    "name": "MARVEL RUSH",
+    "shortName": "Marvel Rush",
+    "tagline": "Find your next match",
+    "description": "Explore Marvel Rush events and join the community at Decked Out Cafe.",
+    "accent": "#ff625f",
+    "accentSoft": "#ff625f22",
+    "accentTwo": "#fff3cd",
+    "surface": "#151516",
+    "variant": "community",
+    "seasonLabel": "COMMUNITY EVENTS"
+  },
+  {
+    "slug": "gundam-assemble",
+    "name": "GUNDAM ASSEMBLE",
+    "shortName": "Gundam Assemble",
+    "tagline": "Assemble your next game",
+    "description": "Find Gundam Assemble gatherings, upcoming events and a place at the table.",
+    "accent": "#69baff",
+    "accentSoft": "#69baff22",
+    "accentTwo": "#fff3cd",
+    "surface": "#151516",
+    "variant": "community",
+    "seasonLabel": "COMMUNITY EVENTS"
+  },
+  {
+    "slug": "pokemon-champions",
+    "name": "POKEMON CHAMPIONS",
+    "shortName": "Pokemon Champions",
+    "tagline": "Your next challenge awaits",
+    "description": "Discover Pokemon Champions events and meet fellow players at Decked Out Cafe.",
+    "accent": "#ffd23f",
+    "accentSoft": "#ffd23f22",
+    "accentTwo": "#fff3cd",
+    "surface": "#151516",
+    "variant": "community",
+    "seasonLabel": "COMMUNITY EVENTS"
+  },
+  {
+    "slug": "dungeons-and-dragons",
+    "name": "DUNGEONS AND DRAGONS",
+    "shortName": "Dungeons and Dragons",
+    "tagline": "Your adventure starts here",
+    "description": "Explore Dungeons and Dragons sessions, gather your party and register for your next adventure.",
+    "accent": "#c49aff",
+    "accentSoft": "#c49aff22",
+    "accentTwo": "#fff3cd",
+    "surface": "#151516",
+    "variant": "community",
+    "seasonLabel": "COMMUNITY EVENTS"
+  },
+  {
+    "slug": "naruto-tcg",
+    "name": "NARUTO TCG",
+    "shortName": "Naruto TCG",
+    "tagline": "Meet your next rival",
+    "description": "Browse Naruto TCG events, meet the community and reserve your place.",
+    "accent": "#ff9b42",
+    "accentSoft": "#ff9b4222",
+    "accentTwo": "#fff3cd",
+    "surface": "#151516",
+    "variant": "community",
+    "seasonLabel": "COMMUNITY EVENTS"
+  },
+  {
+    "slug": "board-games",
+    "name": "BOARD GAMES",
+    "shortName": "Board Games",
+    "tagline": "There is a seat for everyone",
+    "description": "Find board game gatherings and game nights. Bring friends or meet someone new across the table.",
+    "accent": "#60dbb0",
+    "accentSoft": "#60dbb022",
+    "accentTwo": "#fff3cd",
+    "surface": "#151516",
+    "variant": "community",
+    "seasonLabel": "COMMUNITY EVENTS"
+  }
+]
+
+export const games: Game[] = [...coreGames, ...moreGames]
 
 export const gameBySlug = (slug: string): Game | undefined =>
   games.find((game) => game.slug === slug)

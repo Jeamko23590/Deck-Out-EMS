@@ -10,6 +10,7 @@ import { MobileNav } from './MobileNav'
 const navItems = [
   { to: '/', label: 'Home' },
   { to: '/games', label: 'All Games' },
+  { to: '/more-games', label: 'More Games' },
   { to: '/tournaments', label: 'Tournaments' },
   { to: '/rankings', label: 'Rankings' },
   { to: '/results', label: 'Results' },

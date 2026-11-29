@@ -70,6 +70,7 @@ function AppShell() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/games" element={<GamesPage />} />
+              <Route path="/more-games" element={<GamesPage more />} />
               <Route path="/games/:slug" element={<GameCategoryPage />} />
               <Route path="/tournaments" element={<TournamentsPage />} />
               <Route path="/rankings" element={<RankingsPage />} />

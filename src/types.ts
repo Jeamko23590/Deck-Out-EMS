@@ -7,6 +7,12 @@ export type GameSlug =
   | 'pokemon'
   | 'mtg'
   | 'flesh-and-blood'
+  | 'marvel-rush'
+  | 'gundam-assemble'
+  | 'pokemon-champions'
+  | 'dungeons-and-dragons'
+  | 'naruto-tcg'
+  | 'board-games'
 
 export type TournamentStatus = 'draft' | 'upcoming' | 'live' | 'ended' | 'cancelled'
 

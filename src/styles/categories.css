@@ -717,3 +717,57 @@
     height: 90px;
   }
 }
+
+/* Additional game communities share the existing card and portal layout. */
+.game--marvel-rush {
+  --cat: #ff625f;
+  --cat-two: #fff3cd;
+  --cat-soft: #ff625f22;
+  --cat-line: #ff625f55;
+}
+.game--gundam-assemble {
+  --cat: #69baff;
+  --cat-two: #fff3cd;
+  --cat-soft: #69baff22;
+  --cat-line: #69baff55;
+}
+.game--pokemon-champions {
+  --cat: #ffd23f;
+  --cat-two: #fff3cd;
+  --cat-soft: #ffd23f22;
+  --cat-line: #ffd23f55;
+}
+.game--dungeons-and-dragons {
+  --cat: #c49aff;
+  --cat-two: #fff3cd;
+  --cat-soft: #c49aff22;
+  --cat-line: #c49aff55;
+}
+.game--naruto-tcg {
+  --cat: #ff9b42;
+  --cat-two: #fff3cd;
+  --cat-soft: #ff9b4222;
+  --cat-line: #ff9b4255;
+}
+.game--board-games {
+  --cat: #60dbb0;
+  --cat-two: #fff3cd;
+  --cat-soft: #60dbb022;
+  --cat-line: #60dbb055;
+}
+
+.cat-card.cat--community,
+.game-banner.cat--community {
+  background: radial-gradient(ellipse at top right, var(--cat-soft), transparent 65%), #111113;
+}
+.cat-card__monogram {
+  position: absolute;
+  top: 12%;
+  right: 5%;
+  color: var(--cat);
+  opacity: 0.12;
+  font-size: clamp(5rem, 10vw, 9rem);
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}

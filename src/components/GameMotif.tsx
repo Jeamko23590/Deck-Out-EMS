@@ -28,7 +28,7 @@ export function GameMotif({ game, className }: MotifProps) {
         </linearGradient>
       </defs>
       <circle cx="80" cy="80" r="66" fill={`url(#${uid}-glow)`} />
-      {motifs[game](uid)}
+      {motifs[game]?.(uid) ?? <g {...line}><rect x="40" y="40" width="80" height="80" rx="12" /><circle cx="60" cy="60" r="5" /><circle cx="100" cy="100" r="5" /><circle cx="80" cy="80" r="5" /></g>}
     </svg>
   )
 }
@@ -39,7 +39,7 @@ const line = {
   vectorEffect: 'non-scaling-stroke' as const,
 }
 
-const motifs: Record<GameSlug, (uid: string) => ReactNode> = {
+const motifs: Partial<Record<GameSlug, (uid: string) => ReactNode>> = {
   beyblade: (uid) => (
     <g {...line} strokeLinecap="round" strokeLinejoin="round">
       <circle cx="80" cy="82" r="56" opacity="0.16" strokeDasharray="2 8" />

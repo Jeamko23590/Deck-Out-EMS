@@ -10,12 +10,12 @@ export function GameCategorySection({ compact = false }: { compact?: boolean }) 
         <SectionHeader
           kicker="The circuit"
           title="Choose your arena"
-          description="Eight game systems, each with its own rules, rhythm and competitive culture. Pick a circuit to see its events, champions and standings."
-          action={<ArrowLink to="/games" label="Browse all games" />}
+          description="Game communities, each with its own rules, rhythm and competitive culture. Pick a circuit to see its events, champions and standings."
+          action={<ArrowLink to="/more-games" label="Discover more games" />}
         />
 
         <div className="category-grid">
-          {games.map((game, index) => (
+          {games.slice(0, 8).map((game, index) => (
             <GameCategoryCard key={game.slug} game={game} index={index} detailed={!compact} />
           ))}
         </div>

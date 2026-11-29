@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom'
 import { GameCategoryCard } from '../components/GameCategoryCard'
-import { games } from '../data/games'
+import { games, moreGames } from '../data/games'
 import { isPublicTournament } from '../lib/events'
 import { useApp } from '../context/AppContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 
-export function GamesPage() {
-  usePageTitle('All Games')
+export function GamesPage({ more = false }: { more?: boolean }) {
+  const title = more ? 'More Games' : 'All Games'
+  const listedGames = more ? moreGames : games
+  usePageTitle(title)
   const { tournaments } = useApp()
-  const publicEvents = tournaments.filter(isPublicTournament)
+  const publicEvents = tournaments.filter((event) => isPublicTournament(event) && listedGames.some((game) => game.slug === event.game))
   const liveCount = publicEvents.filter((tournament) => tournament.status === 'live').length
 
   return (
@@ -18,28 +20,28 @@ export function GamesPage() {
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <Link to="/">Home</Link>
             <span aria-hidden="true">/</span>
-            <span>All games</span>
+            <span>{title}</span>
           </nav>
           <div className="page-hero__grid">
             <div>
               <p className="eyebrow">
                 <span className="eyebrow__bar" aria-hidden="true" />
-                Eight competitive circuits
+                {more ? 'More ways to gather and play' : 'Find your game community'}
               </p>
               <h1 className="page-hero__title">
-                Eight arenas.
+                {more ? 'More games.' : 'Every arena.'}
                 <br />
-                <span className="text-dim">One circuit.</span>
+                <span className="text-dim">One community.</span>
               </h1>
               <p className="page-hero__lede">
-                Every game carries its own tempo, meta and community. Choose a circuit to explore its
-                calendar, champions and season standings.
+                Find your next match, adventure or game night. Choose a game below to browse
+                its events and register for a seat at Decked Out Cafe.
               </p>
             </div>
             <div className="page-hero__aside">
               <div className="page-hero__stat">
                 <span>Circuits</span>
-                <strong>08</strong>
+                <strong>{String(listedGames.length).padStart(2, '0')}</strong>
               </div>
               <div className="page-hero__stat">
                 <span>Events listed</span>
@@ -57,12 +59,11 @@ export function GamesPage() {
       <section className="section">
         <div className="container">
           <div className="category-grid category-grid--detailed">
-            {games.map((game, index) => (
+            {listedGames.map((game, index) => (
               <GameCategoryCard key={game.slug} game={game} index={index} detailed />
             ))}
           </div>
           <p className="page-note">
-            Decked Out Cafe is an independent concept. All circuits, events and competitors shown are
             Game listings describe the communities supported at Decked Out Cafe. No publisher affiliation is implied.
           </p>
         </div>

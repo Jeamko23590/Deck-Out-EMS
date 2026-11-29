@@ -1,0 +1,80 @@
+/* Shop-specific layout refinements, scoped to the public storefront. */
+.merch-page .merch-hero__description {
+  max-width: 32ch;
+  margin-top: 20px;
+  color: #ddd9cf;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.merch-hero__mobile-space { display: none; }
+.merch-hero__cta { margin-top: 24px; gap: 16px; }
+.merch-section-switcher { scroll-margin-top: 80px; }
+.merch-page .merch-filter { min-height: 44px; }
+.merch-page .merch-empty { text-align: center; }
+.merch-page .merch-empty .btn { margin-top: 12px; }
+.merch-page .merch-card__heading h3 { overflow-wrap: anywhere; }
+.merch-page .merch-card__body { display: flex; flex-direction: column; flex: 1; }
+.merch-page .merch-card { display: flex; flex-direction: column; }
+.merch-page .shop-add-button { min-height: 44px; }
+.merch-page .merch-card__foot { margin-top: auto; padding-top: 14px; }
+.merch-page .merch-tags { margin-bottom: 14px; }
+
+@media (max-width: 760px) {
+  .merch-page .container { width: calc(100% - 40px); }
+  .merch-page .merch-hero { padding: 28px 0 0; }
+  .merch-page .merch-hero__inner { padding-bottom: 16px; }
+  .merch-page .merch-hero__copy { width: 100%; text-shadow: none; }
+  .merch-page .merch-hero h1 {
+    margin-top: 14px;
+    font-size: clamp(38px, 10.5vw, 64px);
+    line-height: 1;
+    letter-spacing: 0;
+  }
+  .merch-hero__desktop-break { display: none; }
+  .merch-hero__mobile-space { display: inline; }
+  .merch-page .merch-hero__description {
+    margin-top: 16px;
+    max-width: 40ch;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .merch-page .merch-hero__cta { margin-top: 18px; min-height: 44px; }
+  .merch-page .merch-hero__art {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .merch-page .merch-section-switcher__inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  .merch-page .merch-section-switcher button {
+    justify-content: center;
+    min-height: 54px;
+    padding: 12px 4px;
+    gap: 8px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+  .merch-page .merch-catalog { padding-block: 28px 40px; }
+  .merch-page .shop-cart-bar { padding: 14px; gap: 12px; margin-bottom: 24px; }
+  .merch-page .shop-cart-bar p { font-size: 13px; overflow-wrap: anywhere; }
+  .merch-page .merch-catalog .section-head { align-items: stretch; flex-direction: column; gap: 20px; }
+  .merch-page .merch-search-tools { width: 100%; min-height: 46px; }
+  .merch-page .merch-search input { width: 100%; font-size: 16px; }
+  .merch-page .merch-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 4px 10px;
+    margin-bottom: 16px;
+    scrollbar-width: thin;
+  }
+  .merch-page .merch-filter { flex-shrink: 0; white-space: nowrap; }
+  .merch-page .merch-card__heading { flex-wrap: wrap; gap: 8px; }
+  .merch-page .merch-card__body > p { min-height: 0; margin-bottom: 14px; font-size: 13px; }
+  .merch-page .merch-card__foot { font-size: 11px; flex-wrap: wrap; }
+}

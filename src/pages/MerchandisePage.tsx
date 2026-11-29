@@ -6,6 +6,7 @@ import { Modal } from '../components/ui/Modal'
 import { ProductGallery } from '../components/ProductGallery'
 import { productPhotos } from '../lib/productPhotos'
 import '../styles/product-gallery.css'
+import '../styles/merchandise.css'
 import { ShopCheckout } from '../components/ShopCheckout'
 import { orderItemKey, orderTotal, type OrderItem, type OrderReceipt } from '../lib/shopOrders'
 import type { Merchandise } from '../types'
@@ -56,7 +57,7 @@ export function MerchandisePage() {
   const items = useMemo(() => sectionItems.filter((item) => {
     const itemFilter = section === 'singles' ? item.game : item.category
     const matchesCategory = category === 'All items' || itemFilter === category
-    const searchText = [item.name, item.description, item.category, ...item.tags].join(' ').toLowerCase()
+    const searchText = [item.name, item.description, item.category, item.game, item.setName, item.cardNumber, ...item.tags].join(' ').toLowerCase()
     return matchesCategory && searchText.includes(query.trim().toLowerCase())
   }).sort((a, b) => {
     if (sort === 'name-asc' || sort === 'name-desc') {
@@ -78,16 +79,17 @@ export function MerchandisePage() {
         <div className="container merch-hero__inner">
           <div className="merch-hero__copy">
             <p className="eyebrow"><span className="eyebrow__bar" />The Decked Out shop</p>
-            <h1>Gear for<br /><span>your next<br />round.</span></h1>
-            <p>Club essentials, table-ready accessories, and cafe favorites. Find your next tournament day staple.</p>
+            <h1>Gear for<br /><span>your next<span className="merch-hero__desktop-break"><br /></span><span className="merch-hero__mobile-space"> </span>round.</span></h1>
+            <p className="merch-hero__description">Club essentials, table-ready accessories, and cafe favorites. Find your next tournament day staple.</p>
+            <a className="btn btn--primary merch-hero__cta" href="#shop-catalog">Shop the collection <span aria-hidden="true">?</span></a>
           </div>
         </div>
       </section>
 
-      <div className="merch-section-switcher">
-        <div className="container merch-section-switcher__inner" role="tablist" aria-label="Shop sections">
-          <button type="button" role="tab" aria-selected={section === 'merch'} className={section === 'merch' ? 'is-active' : ''} onClick={() => { setSection('merch'); setCategory('All items') }}>Merchandise <span>{publishedMerchandise.length}</span></button>
-          <button type="button" role="tab" aria-selected={section === 'singles'} className={section === 'singles' ? 'is-active' : ''} onClick={() => { setSection('singles'); setCategory('All items') }}>Singles <span>{publishedSingles.length}</span></button>
+      <div className="merch-section-switcher" id="shop-catalog">
+        <div className="container merch-section-switcher__inner" role="group" aria-label="Shop sections">
+          <button type="button" aria-pressed={section === 'merch'} className={section === 'merch' ? 'is-active' : ''} onClick={() => { setSection('merch'); setCategory('All items') }}>Merchandise <span>{publishedMerchandise.length}</span></button>
+          <button type="button" aria-pressed={section === 'singles'} className={section === 'singles' ? 'is-active' : ''} onClick={() => { setSection('singles'); setCategory('All items') }}>Singles <span>{publishedSingles.length}</span></button>
         </div>
       </div>
 
@@ -146,7 +148,7 @@ export function MerchandisePage() {
             </div>
           </div>
           <div className="merch-filters" aria-label={section === 'singles' ? 'Filter singles by card game' : 'Merchandise categories'}>
-            {categories.map((item) => <button key={item} type="button" className={`merch-filter ${category === item ? 'is-active' : ''}`} onClick={() => setCategory(item)}>{item}</button>)}
+            {categories.map((item) => <button key={item} type="button" className={`merch-filter ${category === item ? 'is-active' : ''}`} aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</button>)}
           </div>
           {items.length ? <div className="merch-grid">
             {items.map((item) => <article className={`merch-card ${section === 'singles' ? 'merch-card--single' : ''}`} key={item.id}>
@@ -165,7 +167,7 @@ export function MerchandisePage() {
                 <button type="button" className="btn btn--primary btn--small shop-add-button" disabled={item.stock <= 0} onClick={() => addToCart(item)}>{item.stock <= 0 ? 'Sold out' : 'Add to cart'}</button>
               </div>
             </article>)}
-          </div> : <div className="merch-empty"><strong>No items match that search.</strong><span>Try another category or search term.</span></div>}
+          </div> : <div className="merch-empty"><strong>{sectionItems.length ? "No items match that search." : "New arrivals are on the way."}</strong><span>{sectionItems.length ? "Try another category or search term." : "Check back soon for more items in this collection."}</span>{(query || category !== "All items") && <button type="button" className="btn btn--secondary btn--small" onClick={() => { setQuery(''); setCategory('All items') }}>Clear filters</button>}</div>}
           <p className="merch-note">Orders are for cafe pickup. Payments and stock are confirmed by staff before collection.</p>
         </div>
       </section>
