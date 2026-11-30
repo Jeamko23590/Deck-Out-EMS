@@ -1755,3 +1755,15 @@
     font-size: 46px;
   }
 }
+
+/* Submission date/time range controls in the event registration desk. */
+.registration-date-filters { padding: 20px; border-bottom: 1px solid var(--line); }
+.registration-date-filters__inputs { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
+.registration-date-filters__inputs .field { flex: 1 1 220px; min-width: 0; }
+.registration-date-filters__inputs input { width: 100%; min-width: 0; color-scheme: dark; }
+.registration-date-filters > p { margin-top: 10px; color: var(--muted); font-size: 12px; }
+.registration-date-filters > p[role="alert"] { color: #ff9b9f; }
+@media (max-width: 600px) {
+  .registration-date-filters__inputs { flex-direction: column; align-items: stretch; }
+  .registration-date-filters__inputs .field { flex-basis: auto; }
+}

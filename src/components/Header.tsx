@@ -5,12 +5,12 @@ import { matchesQuery } from '../lib/format'
 import { isPublicTournament } from '../lib/events'
 import { useApp } from '../context/AppContext'
 import { BrandLogo } from './BrandLogo'
+import { MoreGamesNav } from './MoreGamesNav'
 import { MobileNav } from './MobileNav'
 
 const navItems = [
   { to: '/', label: 'Home' },
   { to: '/games', label: 'All Games' },
-  { to: '/more-games', label: 'More Games' },
   { to: '/tournaments', label: 'Tournaments' },
   { to: '/rankings', label: 'Rankings' },
   { to: '/results', label: 'Results' },
@@ -69,6 +69,7 @@ export function Header() {
                 {item.label}
               </NavLink>
             ))}
+            <MoreGamesNav />
           </nav>
 
           <div className="header-actions">

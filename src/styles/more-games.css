@@ -1,0 +1,201 @@
+.more-games-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.game-biography {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+  padding: clamp(22px, 3vw, 40px);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--bio-accent);
+  background: radial-gradient(ellipse at top right, var(--bio-soft), transparent 70%), var(--panel);
+  scroll-margin-top: 90px;
+}
+
+.game-biography__number {
+  display: block;
+  margin-bottom: 24px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: var(--bio-accent);
+}
+
+.game-biography .eyebrow { color: var(--bio-accent); margin-bottom: 12px; }
+.game-biography h2 { font-size: clamp(30px, 3.5vw, 48px); line-height: 1.05; }
+.game-biography__description { color: var(--text-soft); line-height: 1.8; }
+.game-biography__source { align-self: flex-start; margin-top: auto; padding-block: 10px; color: var(--bio-accent); text-underline-offset: 5px; text-decoration: underline; }
+.game-biography__source:hover { color: var(--text); }
+
+@media (max-width: 720px) {
+  .more-games-grid { grid-template-columns: 1fr; gap: 18px; }
+}
+
+/* Section layout replaces the earlier compact biography-card grid. */
+.more-games-grid { display: flex; flex-direction: column; gap: 0; }
+.more-games-profiles { padding-block: 0; }
+.game-biography {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: block;
+  padding: clamp(24px, 4vw, 56px) 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: #0b0b0e;
+}
+.game-biography__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 72px);
+  padding-inline: clamp(0px, 3vw, 56px);
+}
+.game-biography__background {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+}
+.game-biography::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(8, 8, 12, 0.64), rgba(8, 8, 12, 0.94) 65%);
+  pointer-events: none;
+}
+.game-biography:nth-child(even)::before {
+  background: linear-gradient(270deg, rgba(8, 8, 12, 0.64), rgba(8, 8, 12, 0.94) 65%);
+}
+.game-biography:nth-child(even) .game-biography__visual { order: 2; }
+.game-biography__visual {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse at center, var(--bio-soft), #0b0b0e);
+}
+.game-biography__visual img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+.game-biography__visual figcaption { padding: 10px 16px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--line); }
+.game-biography__copy { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; min-width: 0; }
+.game-biography__number { margin-bottom: 18px; font-size: 40px; line-height: 1; }
+.game-biography h2 { font-size: clamp(36px, 4.5vw, 64px); }
+.game-biography__source { margin-top: 0; }
+
+/* Deprecated: the one-time reveal is superseded by the scroll-driven book layout below. */
+@media (prefers-reduced-motion: no-preference) {
+  .game-biography { --reveal-x: -28px; }
+  .game-biography:nth-child(even) { --reveal-x: 28px; }
+  .game-biography.is-revealed .game-biography__visual {
+    animation: biography-art-reveal 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .game-biography.is-revealed .game-biography__copy {
+    animation: biography-copy-reveal 650ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
+  }
+  .game-biography:focus-within .game-biography__copy { animation: none; }
+}
+
+/* Full-screen scenes. Existing book class names retain navigation/layout compatibility;
+   a bottom-to-top mask reveals stationary scenes with a slow background zoom. */
+.more-games-profiles { position: relative; }
+.game-biography { min-height: calc(100svh - 74px); }
+.game-book-anchor { display: none; }
+.game-book-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.game-book-controls a { padding-block: 10px; color: var(--bio-accent); }
+.game-book-controls span { color: var(--muted); }
+.game-book-controls a:last-child { margin-left: auto; }
+.more-games-profiles.is-book { height: var(--book-length); }
+.is-book .game-book-anchor {
+  display: block;
+  position: absolute;
+  top: calc(var(--page-index) * var(--book-step));
+  scroll-margin-top: var(--book-top);
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.is-book .more-games-grid {
+  position: sticky;
+  top: var(--book-top);
+  height: var(--book-height);
+  overflow: hidden;
+  isolation: isolate;
+  background: #0b0b0e;
+}
+.is-book .game-biography {
+  position: absolute;
+  inset: 0;
+  z-index: var(--page-layer);
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  padding-block: 24px;
+  clip-path: inset(var(--scene-inset, 0%) 0 0 0);
+}
+.is-book .game-biography::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--bio-accent);
+  transform: scaleX(var(--scene-progress, 0));
+  transform-origin: left;
+}
+.is-book .game-biography__background {
+  transform: scale(var(--scene-zoom, 1));
+  transform-origin: center;
+}
+.is-book .game-biography[inert] { pointer-events: none; }
+.is-book .game-biography__visual img {
+  max-height: calc(var(--book-height) - 140px);
+}
+@media (max-width: 760px) {
+  .is-book .game-biography__inner { gap: 16px; }
+  .is-book .game-biography__visual img { height: 23svh; aspect-ratio: auto; }
+  .is-book .game-biography__copy { gap: 12px; }
+  .is-book .game-biography__number { font-size: 24px; margin-bottom: 8px; }
+  .is-book .game-biography h2 { font-size: clamp(28px, 7vw, 42px); }
+  .is-book .game-biography__description { font-size: 13px; line-height: 1.6; }
+}
+
+@keyframes biography-art-reveal {
+  from { opacity: 0; transform: translate3d(var(--reveal-x), 20px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes biography-copy-reveal {
+  from { opacity: 0; transform: translate3d(0, 24px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (max-width: 760px) {
+  .game-biography { padding: 28px 0; }
+  .game-biography__inner { grid-template-columns: 1fr; gap: 24px; padding-inline: 0; }
+  .game-biography::before, .game-biography:nth-child(even)::before {
+    background: linear-gradient(180deg, rgba(8, 8, 12, 0.6), rgba(8, 8, 12, 0.95) 55%);
+  }
+  .game-biography:nth-child(even) .game-biography__visual { order: 0; }
+  .game-biography__visual img { aspect-ratio: 16 / 10; }
+  .game-biography__copy { gap: 18px; }
+}

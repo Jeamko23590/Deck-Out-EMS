@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { BrandLogo } from './BrandLogo'
+import { MoreGamesNav } from './MoreGamesNav'
 
 const navItems = [
   { to: '/', label: 'Home' },
   { to: '/games', label: 'All Games' },
-  { to: '/more-games', label: 'More Games' },
   { to: '/tournaments', label: 'Tournaments' },
   { to: '/rankings', label: 'Rankings' },
   { to: '/results', label: 'Results' },
@@ -97,6 +97,7 @@ export function MobileNav({ open, onClose }: { open: boolean; onClose: () => voi
               <span aria-hidden="true">→</span>
             </NavLink>
           ))}
+          <MoreGamesNav mobile onNavigate={onClose} />
         </nav>
 
         <Link to="/tournaments?status=upcoming" className="btn btn--primary mobile-nav__cta" onClick={onClose}>

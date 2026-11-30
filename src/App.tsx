@@ -5,6 +5,7 @@ import { Footer } from './components/Footer'
 import { AppProvider } from './context/AppContext'
 import { HomePage } from './pages/HomePage'
 import { GamesPage } from './pages/GamesPage'
+import { MoreGamesPage } from './pages/MoreGamesPage'
 import { GameCategoryPage } from './pages/GameCategoryPage'
 import { TournamentsPage } from './pages/TournamentsPage'
 import { RankingsPage } from './pages/RankingsPage'
@@ -24,10 +25,15 @@ import { AdminReportsPage } from './pages/admin/AdminReportsPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
-  }, [pathname])
+    const frame = requestAnimationFrame(() => {
+      const target = hash ? document.getElementById(hash.slice(1)) : null
+      if (target) target.scrollIntoView({ behavior: 'instant', block: 'start' })
+      else window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [pathname, hash])
   return null
 }
 
@@ -70,7 +76,7 @@ function AppShell() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/games" element={<GamesPage />} />
-              <Route path="/more-games" element={<GamesPage more />} />
+              <Route path="/more-games" element={<MoreGamesPage />} />
               <Route path="/games/:slug" element={<GameCategoryPage />} />
               <Route path="/tournaments" element={<TournamentsPage />} />
               <Route path="/rankings" element={<RankingsPage />} />

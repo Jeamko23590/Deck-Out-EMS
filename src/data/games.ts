@@ -115,88 +115,81 @@ const coreGames: Game[] = [
   },
 ]
 
-export const moreGames: Game[] = [
+export interface GameBiography {
+  slug: string
+  name: string
+  shortName: string
+  tagline: string
+  description: string
+  accent: string
+  accentSoft: string
+  source: string | null
+}
+
+export const moreGames: GameBiography[] = [
   {
     "slug": "marvel-rush",
     "name": "MARVEL RUSH",
     "shortName": "Marvel Rush",
-    "tagline": "Find your next match",
-    "description": "Explore Marvel Rush events and join the community at Decked Out Cafe.",
+    "tagline": "Superheroes meet the tabletop",
+    "description": "Marvel Rush brings the characters and visual world of Marvel into trading cards. Marvel Hero Rush is a trading card game for fans who enjoy discovering characters, exploring card artwork and building a collection.",
     "accent": "#ff625f",
     "accentSoft": "#ff625f22",
-    "accentTwo": "#fff3cd",
-    "surface": "#151516",
-    "variant": "community",
-    "seasonLabel": "COMMUNITY EVENTS"
+    "source": "https://www.marvelherorush.com/en/home"
   },
   {
     "slug": "gundam-assemble",
     "name": "GUNDAM ASSEMBLE",
     "shortName": "Gundam Assemble",
-    "tagline": "Assemble your next game",
-    "description": "Find Gundam Assemble gatherings, upcoming events and a place at the table.",
+    "tagline": "Miniatures, models and strategy",
+    "description": "Gundam Assemble is a miniature tabletop game featuring mobile suits and other units from the Gundam universe. It brings the appeal of Gundam models to the table, combining a miniature hobby with tactical play.",
     "accent": "#69baff",
     "accentSoft": "#69baff22",
-    "accentTwo": "#fff3cd",
-    "surface": "#151516",
-    "variant": "community",
-    "seasonLabel": "COMMUNITY EVENTS"
+    "source": "https://www.bandai.com/News/post/latest-news/bntca-corporate-news/gundam-assemble-series-to-launch-in-october-2026"
   },
   {
     "slug": "pokemon-champions",
     "name": "POKEMON CHAMPIONS",
     "shortName": "Pokemon Champions",
-    "tagline": "Your next challenge awaits",
-    "description": "Discover Pokemon Champions events and meet fellow players at Decked Out Cafe.",
+    "tagline": "A world of Pokemon battles",
+    "description": "Pokemon Champions focuses on Pokemon battles. Familiar types, Abilities and moves create different ways to build a team and plan a strategy, giving new and experienced Trainers room to explore their own approach.",
     "accent": "#ffd23f",
     "accentSoft": "#ffd23f22",
-    "accentTwo": "#fff3cd",
-    "surface": "#151516",
-    "variant": "community",
-    "seasonLabel": "COMMUNITY EVENTS"
+    "source": "https://champions.pokemon.com/en-us/"
   },
   {
     "slug": "dungeons-and-dragons",
     "name": "DUNGEONS AND DRAGONS",
     "shortName": "Dungeons and Dragons",
-    "tagline": "Your adventure starts here",
-    "description": "Explore Dungeons and Dragons sessions, gather your party and register for your next adventure.",
+    "tagline": "Stories shaped by your imagination",
+    "description": "Dungeons and Dragons is a fantasy tabletop roleplaying game built around collaborative storytelling. Players create adventurers while a Dungeon Master guides the world and its challenges. Conversation, choices and dice rolls help shape the story together.",
     "accent": "#c49aff",
     "accentSoft": "#c49aff22",
-    "accentTwo": "#fff3cd",
-    "surface": "#151516",
-    "variant": "community",
-    "seasonLabel": "COMMUNITY EVENTS"
+    "source": "https://www.dndbeyond.com/posts/1480-what-is-dungeons-dragons"
   },
   {
     "slug": "naruto-tcg",
     "name": "NARUTO TCG",
     "shortName": "Naruto TCG",
-    "tagline": "Meet your next rival",
-    "description": "Browse Naruto TCG events, meet the community and reserve your place.",
+    "tagline": "The ninja world in cards",
+    "description": "Naruto TCG brings the world of Naruto to trading cards, connecting fans through familiar characters and card-based strategy. Different Naruto card products have their own rules and formats, so the edition matters when exploring how to play.",
     "accent": "#ff9b42",
     "accentSoft": "#ff9b4222",
-    "accentTwo": "#fff3cd",
-    "surface": "#151516",
-    "variant": "community",
-    "seasonLabel": "COMMUNITY EVENTS"
+    "source": "https://www.naruto-cardgame.com/en/"
   },
   {
     "slug": "board-games",
     "name": "BOARD GAMES",
     "shortName": "Board Games",
-    "tagline": "There is a seat for everyone",
-    "description": "Find board game gatherings and game nights. Bring friends or meet someone new across the table.",
+    "tagline": "Many games, one shared table",
+    "description": "Board games cover a wide range of experiences, from quick party games and cooperative puzzles to longer games of planning and strategy. Each has its own rules, player count and pace, making it easy to explore different ways to spend time together.",
     "accent": "#60dbb0",
     "accentSoft": "#60dbb022",
-    "accentTwo": "#fff3cd",
-    "surface": "#151516",
-    "variant": "community",
-    "seasonLabel": "COMMUNITY EVENTS"
+    "source": null
   }
 ]
 
-export const games: Game[] = [...coreGames, ...moreGames]
+export const games: Game[] = coreGames
 
 export const gameBySlug = (slug: string): Game | undefined =>
   games.find((game) => game.slug === slug)

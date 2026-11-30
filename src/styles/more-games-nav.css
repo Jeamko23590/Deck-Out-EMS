@@ -1,0 +1,20 @@
+.more-games-nav { position: relative; }
+.more-games-nav__trigger { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; white-space: nowrap; }
+.more-games-nav__trigger > span { transition: transform 0.2s; }
+.more-games-nav__trigger > span.is-open { transform: rotate(180deg); }
+.more-games-nav__panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 270px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: #111113;
+  box-shadow: 0 16px 40px #0008;
+}
+.more-games-nav__panel a { display: block; padding: 12px; font-size: 13px; color: var(--text-soft); }
+.more-games-nav__panel a:first-child { border-bottom: 1px solid var(--line); color: var(--accent); }
+.more-games-nav__panel a:hover, .more-games-nav__panel a[aria-current] { background: var(--accent-soft); color: var(--accent); }
+.more-games-nav--mobile .more-games-nav__trigger { width: 100%; text-align: left; }
+.more-games-nav--mobile .more-games-nav__panel { position: static; width: 100%; max-width: none; box-shadow: none; margin-block: 8px 16px; }

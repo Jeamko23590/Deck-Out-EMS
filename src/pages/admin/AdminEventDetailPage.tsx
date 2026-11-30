@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -19,6 +19,12 @@ import {
 import type { TournamentStatus } from '../../types'
 import { AdminEventResults } from '../../components/AdminEventResults'
 
+const registrationDateFormatter = new Intl.DateTimeFormat('en-PH', {
+  timeZone: 'Asia/Manila',
+  year: 'numeric', month: 'short', day: 'numeric',
+  hour: 'numeric', minute: '2-digit',
+})
+
 export function AdminEventDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -37,6 +43,13 @@ export function AdminEventDetailPage() {
   const [error, setError] = useState('')
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [registeredFrom, setRegisteredFrom] = useState('')
+  const [registeredUntil, setRegisteredUntil] = useState('')
+
+  useEffect(() => {
+    setRegisteredFrom('')
+    setRegisteredUntil('')
+  }, [id])
 
   if (!event) {
     return (
@@ -55,6 +68,17 @@ export function AdminEventDetailPage() {
   const eventRegistrations = registrations.filter(
     (registration) => registration.tournamentId === event.id,
   )
+  // datetime-local has no timezone; explicitly interpret these inputs as Philippine time.
+  const fromTime = registeredFrom ? Date.parse(`${registeredFrom}+08:00`) : -Infinity
+  const untilTime = registeredUntil ? Date.parse(`${registeredUntil}+08:00`) + 59_999 : Infinity
+  const invalidRange = Number.isNaN(fromTime) || Number.isNaN(untilTime) || fromTime > untilTime
+  const hasDateFilter = Boolean(registeredFrom || registeredUntil)
+  const filteredRegistrations = eventRegistrations.filter((registration) => {
+    if (invalidRange) return false
+    if (!hasDateFilter) return true
+    const submitted = Date.parse(registration.createdAt)
+    return submitted >= fromTime && submitted <= untilTime
+  })
   const confirmed = eventRegistrations.filter(
     (registration) => registration.registrationStatus === 'confirmed',
   ).length
@@ -191,10 +215,37 @@ export function AdminEventDetailPage() {
             <span className="admin-panel__hint">{registrationStatusMessage(event)}</span>
           </div>
 
+          <div className="registration-date-filters">
+            <div className="registration-date-filters__inputs">
+              <label className="field">
+                <span>Registered from</span>
+                <input type="datetime-local" value={registeredFrom} max={registeredUntil || undefined}
+                  aria-describedby="registration-date-hint" aria-invalid={invalidRange}
+                  onChange={(inputEvent) => setRegisteredFrom(inputEvent.target.value)} />
+              </label>
+              <label className="field">
+                <span>Registered until</span>
+                <input type="datetime-local" value={registeredUntil} min={registeredFrom || undefined}
+                  aria-describedby="registration-date-hint" aria-invalid={invalidRange}
+                  onChange={(inputEvent) => setRegisteredUntil(inputEvent.target.value)} />
+              </label>
+              <button type="button" className="btn btn--ghost btn--small" disabled={!hasDateFilter}
+                onClick={() => { setRegisteredFrom(''); setRegisteredUntil('') }}>Clear dates</button>
+            </div>
+            <p id="registration-date-hint">Philippine time (UTC+8). Leave either end blank for an open range. The ending minute is included.</p>
+            {invalidRange && <p role="alert">Enter a valid range with the end on or after the start.</p>}
+            <p role="status">Showing {filteredRegistrations.length} of {eventRegistrations.length} players</p>
+          </div>
+
           {eventRegistrations.length === 0 ? (
             <div className="admin-empty">
               <strong>No registrations yet.</strong>
               <span>Registrations from the public event page will appear here.</span>
+            </div>
+          ) : filteredRegistrations.length === 0 ? (
+            <div className="admin-empty">
+              <strong>{invalidRange ? 'Check the date range.' : 'No players registered in this date and time range.'}</strong>
+              <span>Adjust the dates or clear them to see all players.</span>
             </div>
           ) : (
             <div className="admin-table-wrap">
@@ -204,12 +255,12 @@ export function AdminEventDetailPage() {
                     <th>Player</th>
                     <th>Payment</th>
                     <th>Seat</th>
-                    <th>Submitted</th>
+                    <th>Submitted (PHT)</th>
                     <th aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody>
-                  {eventRegistrations.map((registration) => (
+                  {filteredRegistrations.map((registration) => (
                     <tr key={registration.id}>
                       <td>
                         <strong>{registration.playerName}</strong>
@@ -234,7 +285,9 @@ export function AdminEventDetailPage() {
                           {registrationStatusLabel[registration.registrationStatus]}
                         </span>
                       </td>
-                      <td>{formatDateTime(registration.createdAt)}</td>
+                      <td>{Number.isFinite(Date.parse(registration.createdAt))
+                        ? registrationDateFormatter.format(new Date(registration.createdAt))
+                        : 'Unavailable'}</td>
                       <td className="admin-table__actions">
                         <Link
                           to={`/admin/payments?registration=${registration.id}`}

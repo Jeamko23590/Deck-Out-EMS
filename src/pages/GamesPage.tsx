@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom'
 import { GameCategoryCard } from '../components/GameCategoryCard'
-import { games, moreGames } from '../data/games'
+import { games } from '../data/games'
 import { isPublicTournament } from '../lib/events'
 import { useApp } from '../context/AppContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 
-export function GamesPage({ more = false }: { more?: boolean }) {
-  const title = more ? 'More Games' : 'All Games'
-  const listedGames = more ? moreGames : games
+export function GamesPage() {
+  const title = 'All Games'
+  const listedGames = games
   usePageTitle(title)
   const { tournaments } = useApp()
   const publicEvents = tournaments.filter((event) => isPublicTournament(event) && listedGames.some((game) => game.slug === event.game))
@@ -26,10 +26,10 @@ export function GamesPage({ more = false }: { more?: boolean }) {
             <div>
               <p className="eyebrow">
                 <span className="eyebrow__bar" aria-hidden="true" />
-                {more ? 'More ways to gather and play' : 'Find your game community'}
+                Find your game community
               </p>
               <h1 className="page-hero__title">
-                {more ? 'More games.' : 'Every arena.'}
+                Every arena.
                 <br />
                 <span className="text-dim">One community.</span>
               </h1>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { games, moreGames, gameBySlug } from '../data/games'
 import { isPublicTournament } from '../lib/events'
 import { useApp } from '../context/AppContext'
@@ -47,12 +47,16 @@ export function GameCategoryPage() {
     setTab('tournaments')
   }, [slug])
 
+  // Keep earlier community portal URLs useful without exposing tournament screens.
+  if (moreGames.some((item) => item.slug === slug)) {
+    return <Navigate to="/more-games" replace />
+  }
+
   if (!game) {
     return <NotFoundPage />
   }
 
   const artwork = gameArtwork[game.slug]
-  const isMoreGame = moreGames.some((item) => item.slug === game.slug)
   const events = sortTournaments(
     tournaments.filter(
       (tournament) => tournament.game === game.slug && isPublicTournament(tournament),
@@ -66,7 +70,7 @@ export function GameCategoryPage() {
     .reduce((total, event) => total + event.prize, 0)
 
   const tabs: Array<{ value: Tab; label: string; count: number }> = [
-    { value: 'tournaments', label: isMoreGame ? 'Events' : 'Tournaments', count: events.length },
+    { value: 'tournaments', label: 'Tournaments', count: events.length },
     { value: 'results', label: 'Results', count: gameResults.length },
     { value: 'standings', label: 'Standings', count: gameLeaders.length },
   ]
@@ -90,7 +94,7 @@ export function GameCategoryPage() {
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <Link to="/">Home</Link>
             <span aria-hidden="true">/</span>
-            <Link to={isMoreGame ? "/more-games" : "/games"}>{isMoreGame ? "More games" : "All games"}</Link>
+            <Link to={"/games"}>{"All games"}</Link>
             <span aria-hidden="true">/</span>
             <span>{game.shortName}</span>
           </nav>
@@ -159,8 +163,8 @@ export function GameCategoryPage() {
                 <span>{item.count}</span>
               </button>
             ))}
-            <Link to={isMoreGame ? "/more-games" : "/games"} className="tabs__back">
-              {isMoreGame ? "More games" : "All games"} <span aria-hidden="true">→</span>
+            <Link to={"/games"} className="tabs__back">
+              {"All games"} <span aria-hidden="true">→</span>
             </Link>
           </div>
 

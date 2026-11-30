@@ -40,13 +40,15 @@ export function Footer() {
 
           <div className="footer-col footer-col--community">
             <h3>Community</h3>
-            <span className="footer-soon">Discord <em>Soon</em></span>
-            <span className="footer-soon">Twitch <em>Soon</em></span>
-            <span className="footer-soon">X / Twitter <em>Soon</em></span>
-            <span className="footer-soon">YouTube <em>Soon</em></span>
-            <p className="footer-col__note">
-              Social channels are placeholders in this concept and are not connected.
-            </p>
+            <a href="https://www.facebook.com/deckedoutcafe/" target="_blank" rel="noopener noreferrer">
+              Facebook
+            </a>
+            <a href="https://www.instagram.com/deckedoutcafe" target="_blank" rel="noopener noreferrer">
+              Instagram
+            </a>
+            <a href="https://discord.gg/Wjs4xemHj" target="_blank" rel="noopener noreferrer">
+              Discord
+            </a>
           </div>
         </div>
 
