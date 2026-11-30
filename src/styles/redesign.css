@@ -103,8 +103,17 @@ body {
   content: '';
   position: absolute;
   inset: 0;
+  /* Replace legacy decorative circles and masks with a full-card text scrim. */
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+  opacity: 1;
+  -webkit-mask-image: none;
+  mask-image: none;
   z-index: 1;
-  background: linear-gradient(180deg, rgba(8, 8, 10, 0.13) 0%, rgba(8, 8, 10, 0.22) 30%, rgba(8, 8, 10, 0.82) 72%, #111114 100%);
+  background: linear-gradient(180deg, rgba(8, 8, 10, 0.4) 0%, rgba(8, 8, 10, 0.55) 25%, rgba(8, 8, 10, 0.8) 45%, rgba(8, 8, 10, 0.94) 75%, #08080a 100%);
   pointer-events: none;
 }
 .cat-card::after { display: none !important; }
@@ -138,15 +147,15 @@ body {
   letter-spacing: -0.01em;
   transform: none;
 }
-.cat-card[class*="cat--"] .cat-card__tagline { color: #c1bec4; }
+.cat-card[class*="cat--"] .cat-card__tagline { color: #e3e1e6; }
 .cat-card__foot { margin: 0 18px; padding: 13px 0 16px; border-top: 1px solid rgba(255, 255, 255, 0.16); }
 .cat-card[class*="cat--"] .cat-card__foot-label { color: var(--text); }
-.cat-card[class*="cat--"] .cat-card__foot-meta { color: var(--muted); }
+.cat-card[class*="cat--"] .cat-card__foot-meta { color: #d4d1d9; }
 .cat-card[class*="cat--"] .cat-card__arrow { color: var(--cat, var(--accent)); }
 .cat-card.game--pokemon { background: radial-gradient(ellipse at 50% 35%, #49582e, #181b17 72%) !important; }
 .cat-card--detailed { min-height: 360px; }
 .cat-card--detailed .cat-card__body { padding-bottom: 14px; }
-.cat-card__desc { max-width: 36ch; color: #c2c0c6; }
+.cat-card__desc { max-width: 36ch; color: #e3e1e6; }
 
 /* Use each game's locally stored artwork as the category page hero backdrop. */
 .game-banner { isolation: isolate; background: #08080a; }
