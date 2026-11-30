@@ -6,6 +6,13 @@ import { formatCurrency, formatDateTime, paymentStatusLabel } from '../../lib/fo
 import { orderItemKey, type OrderAction, type ShopOrder } from '../../lib/shopOrders'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
+const orderStatusLabel: Record<ShopOrder['status'], string> = {
+  pending: 'Pending review',
+  ready: 'Ready for pickup',
+  collected: 'Collected',
+  cancelled: 'Cancelled',
+}
+
 export function AdminOrdersPage() {
   usePageTitle('Shop orders')
   const [orders, setOrders] = useState<ShopOrder[]>([])
@@ -54,42 +61,119 @@ export function AdminOrdersPage() {
   const rows = orders.filter((order) => (filter === 'all' || order.status === filter) &&
     [order.reference, order.name, order.email, order.paymentReference, ...order.items.map((item) => item.name)].join(' ').toLowerCase().includes(needle))
 
+  const pendingCount = orders.filter((order) => order.status === 'pending').length
+  const verifiedTotal = orders.filter((order) => order.paymentStatus === 'verified')
+    .reduce((total, order) => total + order.total, 0)
+  const rejectedCount = orders.filter((order) => order.paymentStatus === 'rejected').length
+
   return <div className="admin-page">
-    <header className="admin-page__head"><div><p className="eyebrow">Shop payment review</p><h1>Orders</h1><p>Verify payment, confirm stock, and record cafe pickup for merchandise and singles.</p></div></header>
-    <div className="shop-order-controls">
-      <label className="field"><span className="field__label">Search orders</span><input type="search" placeholder="Customer, item or reference" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-      <label className="field"><span className="field__label">Status</span><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="pending">Pending review</option><option value="ready">Ready for pickup</option><option value="collected">Collected</option><option value="cancelled">Cancelled / rejected / refunded</option><option value="all">All orders</option></select></label>
-      <button type="button" className="btn btn--ghost btn--small" disabled={loading || busy} onClick={() => setRevision((value) => value + 1)}>Refresh orders</button>
-    </div>
-    {loadError && <p className="form-error" role="alert">{loadError}</p>}
-    {loading ? <p role="status">Loading orders…</p> : !loadError && <>
-      <p>{rows.length} orders · {orders.filter((order) => order.status === 'pending').length} pending review</p>
-      <div className="shop-order-list">
-        {rows.map((order) => <button type="button" className="shop-order-row" key={order.id} onClick={() => { setSelectedId(order.id); setNote(''); setError(''); setFeedback('') }}>
-          <span><strong>{order.name}</strong><small className="shop-reference">{order.reference}</small></span>
-          <span>{formatDateTime(order.createdAt)}<small>{order.items.reduce((sum, item) => sum + item.quantity, 0)} items</small></span>
-          <span>{paymentStatusLabel[order.paymentStatus]}<small>{order.status === 'ready' ? 'Ready for pickup' : order.status}</small></span>
-          <strong>{formatCurrency(order.total)}</strong><span>Review →</span>
-        </button>)}
-        {!rows.length && <p>No orders match these filters.</p>}
+    <header className="admin-page__head">
+      <div>
+        <p className="eyebrow">Shop payment review</p>
+        <h1>Shop Orders</h1>
+        <p>Verify payment, confirm stock, and record cafe pickup for merchandise and singles.</p>
       </div>
-    </>}
+      <span className="admin-page__head-stat">
+        <em>Pending review</em>
+        <strong>{loading || loadError ? '—' : String(pendingCount).padStart(2, '0')}</strong>
+      </span>
+    </header>
+
+    <section className="admin-stats admin-stats--compact">
+      <article className="admin-stat admin-stat--alert">
+        <span className="admin-stat__label">Pending</span>
+        <strong>{loading || loadError ? '—' : String(pendingCount).padStart(2, '0')}</strong>
+        <span className="admin-stat__meta">Needs a payment and stock check</span>
+      </article>
+      <article className="admin-stat">
+        <span className="admin-stat__label">Verified total</span>
+        <strong>{loading || loadError ? '—' : formatCurrency(verifiedTotal)}</strong>
+        <span className="admin-stat__meta">Verified shop payments</span>
+      </article>
+      <article className="admin-stat">
+        <span className="admin-stat__label">Rejected</span>
+        <strong>{loading || loadError ? '—' : String(rejectedCount).padStart(2, '0')}</strong>
+        <span className="admin-stat__meta">Rejected shop payments</span>
+      </article>
+      <article className="admin-stat">
+        <span className="admin-stat__label">All records</span>
+        <strong>{loading || loadError ? '—' : String(orders.length).padStart(2, '0')}</strong>
+        <span className="admin-stat__meta">Shop orders</span>
+      </article>
+    </section>
+
+    <div className="admin-toolbar">
+      <label className="admin-search">
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" strokeWidth="1.3" fill="none" />
+          <path d="M10 10l4 4" stroke="currentColor" strokeWidth="1.3" />
+        </svg>
+        <input type="search" aria-label="Search shop orders" placeholder="Search customer, item or reference" value={query} onChange={(event) => setQuery(event.target.value)} />
+      </label>
+      <label className="select-field">
+        <span>Order</span>
+        <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+          <option value="pending">Pending review</option>
+          <option value="ready">Ready for pickup</option>
+          <option value="collected">Collected</option>
+          <option value="cancelled">Cancelled / rejected / refunded</option>
+          <option value="all">All orders</option>
+        </select>
+      </label>
+      <button type="button" className="btn btn--ghost btn--small" disabled={loading || busy} onClick={() => setRevision((value) => value + 1)}>Refresh orders</button>
+      {!loading && !loadError && <span className="admin-toolbar__count">{rows.length} {rows.length === 1 ? 'record' : 'records'}</span>}
+    </div>
+
+    <section className="admin-panel" aria-busy={loading}>
+      {loadError ? <div className="admin-empty"><p className="form-error" role="alert">{loadError}</p></div>
+        : loading ? <div className="admin-empty" role="status">Loading orders...</div>
+        : rows.length === 0 ? <div className="admin-empty"><strong>No orders match.</strong><span>Try a different status or clear the search.</span></div>
+        : <div className="admin-table-wrap">
+          <table className="admin-table admin-table--payments">
+            <thead><tr><th>Customer</th><th>Order</th><th>Method / reference</th><th>Amount</th><th>Submitted</th><th>Payment</th><th>Pickup</th><th aria-label="Actions" /></tr></thead>
+            <tbody>
+              {rows.map((order) => <tr key={order.id}>
+                <td><strong>{order.name}</strong><span className="admin-table__sub">{order.email}</span></td>
+                <td><strong>{order.reference}</strong><span className="admin-table__sub">{order.items.reduce((sum, item) => sum + item.quantity, 0)} items</span></td>
+                <td>{order.method}<span className="admin-table__sub">{order.paymentReference || 'Cash at counter'}</span></td>
+                <td>{formatCurrency(order.total)}</td>
+                <td>{formatDateTime(order.createdAt)}</td>
+                <td><span className={`admin-pill admin-pill--${order.paymentStatus}`}>{paymentStatusLabel[order.paymentStatus]}</span></td>
+                <td><span className="admin-pill">{orderStatusLabel[order.status]}</span></td>
+                <td className="admin-table__actions"><button type="button" className="text-btn" onClick={() => { setSelectedId(order.id); setNote(''); setError(''); setFeedback('') }}>Review</button></td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>}
+    </section>
     <Modal open={Boolean(selected)} onClose={() => { if (!busy) setSelectedId(null) }} title={selected?.name ?? 'Order'} eyebrow="Shop order review" size="wide">
-      {selected && <div className="shop-order-review">
-        <p className="shop-reference">{selected.reference}</p>
-        <p>{selected.email} · {selected.phone}</p>
-        <p><strong>{paymentStatusLabel[selected.paymentStatus]}</strong> · {selected.status === 'ready' ? 'Ready for pickup' : selected.status}</p>
-        <p>Method: {selected.method}<br />Payment reference: {selected.paymentReference || 'Cash at counter'}</p>
+      {selected && <div className="payment-review">
+        <div className="payment-review__top">
+          <div><span className="payment-review__label">Order reference</span><strong>{selected.reference}</strong></div>
+          <span className={`admin-pill admin-pill--${selected.paymentStatus}`}>{paymentStatusLabel[selected.paymentStatus]}</span>
+        </div>
+        <dl className="payment-review__grid">
+          <div><dt>Customer</dt><dd>{selected.name}<span>{selected.email}</span><span>{selected.phone}</span></dd></div>
+          <div><dt>Amount due</dt><dd>{formatCurrency(selected.total)}</dd></div>
+          <div><dt>Method</dt><dd>{selected.method}</dd></div>
+          <div><dt>Payment reference</dt><dd>{selected.paymentReference || 'Cash at counter'}</dd></div>
+          <div><dt>Pickup status</dt><dd>{orderStatusLabel[selected.status]}</dd></div>
+          <div><dt>Submitted</dt><dd>{formatDateTime(selected.createdAt)}</dd></div>
+        </dl>
         <div className="shop-cart-items">{selected.items.map((item) => <div className="shop-cart-item" key={orderItemKey(item)}><span>{item.name} <small>({item.kind})</small></span><span>{item.quantity} × {formatCurrency(item.unitPrice)}</span><strong>{formatCurrency(Math.round(item.unitPrice * 100) * item.quantity / 100)}</strong></div>)}</div>
-        <p><strong>Total: {formatCurrency(selected.total)}</strong></p>
-        {selected.note && <p>Customer note: {selected.note}</p>}
+        {selected.note && <div className="payment-review__note"><span>Customer note</span><p>{selected.note}</p></div>}
         <PaymentProofReview value={selected.paymentProof} />
-        <h3>Review trail</h3>
-        <ol className="shop-order-history">{selected.history.map((entry, index) => <li key={`${entry.at}:${index}`}><strong>{entry.action}</strong> · {entry.actor} · {formatDateTime(entry.at)}{entry.note && <p>{entry.note}</p>}</li>)}</ol>
-        {['pending', 'ready'].includes(selected.status) && <>
+        <div className="payment-review__history">
+          <h3>Review trail</h3>
+          {selected.history.map((entry, index) => <div className="payment-review__event" key={`${entry.at}:${index}`}>
+            <span className={`payment-review__dot payment-review__dot--${entry.action}`} />
+            <div><strong>{entry.action}</strong><span>{entry.actor} &middot; {formatDateTime(entry.at)}</span>{entry.note && <p>{entry.note}</p>}</div>
+          </div>)}
+        </div>
+        {['pending', 'ready'].includes(selected.status) && <div className="payment-review__actions">
           <label className="field"><span className="field__label">Review note</span><textarea rows={3} maxLength={2000} disabled={busy} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Required for rejection, cancellation or refund." /></label>
           <p>{selected.status === 'pending' ? 'Verify only after confirming the payment was received. Verification allocates stock and marks the order ready for pickup. If a received transfer must be returned before verification, record the refund after returning it.' : 'Mark collected only after handover. Record a refund only after returning the payment; this restores stock for this uncollected order.'}</p>
-          <div className="shop-order-actions">
+          <div className="modal-actions">
             {selected.status === 'pending' ? <>
               <button type="button" className="btn btn--primary" disabled={busy} onClick={() => review('verified')}>Verify payment</button>
               <button type="button" className="btn btn--danger" disabled={busy} onClick={() => review('rejected')}>Reject payment</button>
@@ -100,10 +184,11 @@ export function AdminOrdersPage() {
               <button type="button" className="btn btn--danger" disabled={busy} onClick={() => review('refunded')}>Record refund</button>
             </>}
           </div>
-        </>}
+        </div>}
         {busy && <p role="status">Saving review…</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        {feedback && <p role="status">{feedback}</p>}
+        {feedback && <p className="admin-feedback" role="status">{feedback}</p>}
+        <div className="modal-actions"><button type="button" className="btn btn--ghost" disabled={busy} onClick={() => setSelectedId(null)}>Close</button></div>
       </div>}
     </Modal>
   </div>

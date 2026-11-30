@@ -5,7 +5,7 @@ import { useApp } from '../../context/AppContext'
 const navigation: { to: string; label: string; end: boolean; eyebrow: string; adminOnly?: boolean }[] = [
   { to: '/admin', label: 'Dashboard', end: true, eyebrow: 'Overview' },
   { to: '/admin/events', label: 'Events', end: false, eyebrow: 'Calendar' },
-  { to: '/admin/payments', label: 'Payments', end: false, eyebrow: 'Review queue' },
+  { to: '/admin/payments', label: 'Event Payments', end: false, eyebrow: 'Review queue' },
   { to: '/admin/orders', label: 'Shop orders', end: false, eyebrow: 'Payment review' },
   { to: '/admin/merchandise', label: 'Merchandise', end: false, eyebrow: 'Shop catalog' },
   { to: '/admin/reports', label: 'Reports', end: false, eyebrow: 'Insights' },

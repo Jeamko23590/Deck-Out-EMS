@@ -22,7 +22,7 @@ const paymentFilters: Array<PaymentStatus | 'all'> = [
 ]
 
 export function AdminPaymentsPage() {
-  usePageTitle('Admin payments')
+  usePageTitle('Event Payments')
   const { registrations, tournaments, reviewPayment, setRegistrationStatus } = useApp()
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
@@ -131,7 +131,7 @@ export function AdminPaymentsPage() {
       <header className="admin-page__head">
         <div>
           <p className="eyebrow">Front desk ledger</p>
-          <h1>Payments</h1>
+          <h1>Event Payments</h1>
           <p>Review submitted payment references and manage tournament seats.</p>
         </div>
         <span className="admin-page__head-stat">
@@ -174,7 +174,7 @@ export function AdminPaymentsPage() {
             value={query}
             onChange={(event) => update('q', event.target.value)}
             placeholder="Search player, event or reference"
-            aria-label="Search payments"
+            aria-label="Search event payments"
           />
         </label>
         <label className="select-field">
