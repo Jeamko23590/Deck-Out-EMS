@@ -54,7 +54,7 @@ export function TournamentDetailsModal({ tournament, onClose, onResults }: Props
               <dd>{tournament.location}</dd>
             </div>
             <div>
-              <dt>Field</dt>
+              <dt>Player</dt>
               <dd>
                 {formatNumber(tournament.entrants)} / {formatNumber(tournament.capacity)} players
               </dd>

@@ -448,7 +448,7 @@ export function AdminEventDetailPage() {
                 <dd>{event.published ? 'Public listing' : 'Hidden draft'}</dd>
               </div>
             </dl>
-            <p className="admin-panel__copy">{event.description}</p>
+            <p className="admin-panel__copy admin-panel__copy--event-description">{event.description}</p>
           </section>
 
           <section className="admin-panel admin-panel--danger">

@@ -578,6 +578,11 @@
   line-height: 1.65;
 }
 
+.admin-panel__copy--event-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .admin-panel .text-btn {
   flex: 0 0 auto;
   color: var(--admin-amber);
