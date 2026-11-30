@@ -1,6 +1,6 @@
 ﻿import type { Tournament } from '../types'
 import { gameBySlug } from '../data/games'
-import { formatCurrency, formatDateTime, formatNumber } from '../lib/format'
+import { formatCurrency, formatDateTime, formatNumber, formatPrizePool } from '../lib/format'
 import { StatusBadge } from './ui/StatusBadge'
 import { LinkedText } from './ui/LinkedText'
 import { tournamentAction } from '../lib/events'
@@ -95,7 +95,7 @@ export function TournamentCard({ tournament, onOpen, onResults }: TournamentCard
           <span>
             Prize pool
           </span>
-          <strong>{formatCurrency(tournament.prize)}</strong>
+          <strong>{formatPrizePool(tournament.prize, false, tournament.prizes)}</strong>
         </div>
         <div className="t-card__fee">
           <span>Entry</span>

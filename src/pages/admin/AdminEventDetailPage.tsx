@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import {
   formatCurrency,
+  formatPrizePool,
   formatDateTime,
   formatNumber,
   paymentStatusLabel,
@@ -419,12 +420,12 @@ export function AdminEventDetailPage() {
               </div>
               <div>
                 <dt>Prize pool</dt>
-                <dd>{formatCurrency(event.prize)}</dd>
+                <dd>{formatPrizePool(event.prize, false, event.prizes)}</dd>
               </div>
               {event.prizes?.map((prize, index) => (
                 <div key={`prize-${index}`}>
                   <dt>{prize.label}</dt>
-                  <dd>{formatCurrency(prize.amount)}</dd>
+                  <dd style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{prize.kind === 'cards' ? prize.reward : formatCurrency(prize.amount)}</dd>
                 </div>
               ))}
               <div>

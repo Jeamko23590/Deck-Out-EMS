@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { games, gameBySlug } from '../data/games'
-import { flagEmoji, formatCompactCurrency, formatDateTime } from '../lib/format'
+import { flagEmoji, formatPrizePool, formatDateTime } from '../lib/format'
 import { isPublicTournament } from '../lib/events'
 import { useApp } from '../context/AppContext'
 
@@ -99,7 +99,7 @@ export function HeroSection() {
             </div>
             <div>
               <dt>Prize pool</dt>
-              <dd>{formatCompactCurrency(prizePool)}</dd>
+              <dd>{formatPrizePool(prizePool, true)}</dd>
             </div>
           </dl>
         </div>
@@ -128,7 +128,7 @@ export function HeroSection() {
             />
             <div className="stage-panel__body">
               <p className="stage-panel__game">
-                {liveGame?.name} <span>·</span> {liveGame?.seasonLabel}
+                {liveGame?.name}
               </p>
               <h2>{featuredLive.title}</h2>
               <div className="stage-panel__meta">
@@ -160,7 +160,7 @@ export function HeroSection() {
         </div>
       </div>
 
-      <div className="ticker" aria-label="Latest circuit updates">
+      <div className="ticker" aria-label="Latest event updates">
         <div className="ticker__track">
           {[0, 1].map((copy) => (
             <div className="ticker__group" key={copy} aria-hidden={copy === 1}>

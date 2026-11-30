@@ -10,7 +10,7 @@ interface LeaderboardProps {
 }
 
 const sortLabels: Record<LeaderboardSort, string> = {
-  points: 'Circuit points',
+  points: 'Tournament points',
   wins: 'Total wins',
   firsts: 'First-place finishes',
   elo: 'Elo rating',
@@ -94,7 +94,7 @@ export function Leaderboard({
           <div className="lb__head" role="row">
             <span role="columnheader">Pos</span>
             <span role="columnheader">Player</span>
-            <span role="columnheader">Circuit</span>
+            <span role="columnheader">Game</span>
             <span role="columnheader">Wins</span>
             <span role="columnheader">Podiums</span>
             <span role="columnheader" className="lb__points-head">

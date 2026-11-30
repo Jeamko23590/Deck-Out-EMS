@@ -62,12 +62,13 @@ export interface Game {
   accentTwo: string
   surface: string
   variant: string
-  seasonLabel: string
 }
 
 export interface EventPrize {
   label: string
   amount: number
+  kind?: 'cash' | 'cards'
+  reward?: string
 }
 
 export interface Tournament {

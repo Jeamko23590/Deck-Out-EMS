@@ -81,7 +81,6 @@ export function GameCategoryCard({
 
       <div className="cat-card__foot">
         <span className="cat-card__foot-label">Explore events</span>
-        <span className="cat-card__foot-meta">{game.seasonLabel}</span>
         <span className="cat-card__arrow" aria-hidden="true">
           →
         </span>

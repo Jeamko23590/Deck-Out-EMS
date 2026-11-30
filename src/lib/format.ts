@@ -1,4 +1,5 @@
 import type {
+  EventPrize,
   PaymentStatus,
   RegistrationStatus,
   Tournament,
@@ -45,6 +46,11 @@ export const formatTime = (iso: string): string => timeFormatter.format(new Date
 export const formatDateTime = (iso: string): string => `${formatShortDate(iso)} · ${formatTime(iso)}`
 
 export const formatCurrency = (value: number): string => currencyFormatter.format(value)
+
+export const formatPrizePool = (value: number | null | undefined, compact = false, prizes: EventPrize[] = []): string =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? (compact ? compactCurrencyFormatter : currencyFormatter).format(value)
+    : prizes.some((prize) => prize.kind === 'cards' && prize.reward?.trim()) ? 'Card prizes' : 'TBA'
 
 export const formatCompactCurrency = (value: number): string =>
   compactCurrencyFormatter.format(value)

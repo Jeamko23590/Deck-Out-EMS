@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { photoBudgetError } from '../lib/productPhotos'
+import { useProductImageCrop } from '../hooks/useProductImageCrop'
 import '../styles/product-gallery.css'
 
-export function ProductPhotoEditor({ cover, photos, onChange, onBusyChange }: {
+export function ProductPhotoEditor({ cover, photos, onChange, onBusyChange, cropRatio }: {
+  cropRatio: number
   cover: string
   photos: string[]
   onChange: (photos: string[]) => void
   onBusyChange: (busy: boolean) => void
 }) {
   const [url, setUrl] = useState('')
+  const { cropImage, cropDialog } = useProductImageCrop(cropRatio)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [imageMode, setImageMode] = useState<'url' | 'upload'>('upload')
@@ -27,6 +30,25 @@ export function ProductPhotoEditor({ cover, photos, onChange, onBusyChange }: {
     setUrl('')
   }
 
+  const cropExistingPhoto = async (index: number) => {
+    if (reading.current) return
+    reading.current = true
+    setBusy(true)
+    onBusyChange(true)
+    try {
+      const cropped = await cropImage(photos[index])
+      if (!cropped || !mounted.current) return
+      const next = photos.map((photo, position) => position === index ? cropped : photo)
+      const problem = photoBudgetError(cover, next)
+      if (problem) { setError(problem); return }
+      onChange(next)
+      setError('')
+    } finally {
+      reading.current = false
+      if (mounted.current) { setBusy(false); onBusyChange(false) }
+    }
+  }
+
   const uploadFiles = async (files: File[]) => {
           if (!files.length || reading.current) return
           if (files.length + photos.length > 5) { setError('Add up to five additional photos.'); return }
@@ -43,7 +65,14 @@ export function ProductPhotoEditor({ cover, photos, onChange, onBusyChange }: {
               reader.onerror = () => reject(new Error('Unable to read photo. Please try again.'))
               reader.readAsDataURL(file)
             })))
-            if (mounted.current) append(images)
+            const cropped: string[] = []
+            for (const image of images) {
+              if (!mounted.current) return
+              const result = await cropImage(image)
+              if (!result || !mounted.current) return
+              cropped.push(result)
+            }
+            append(cropped)
           } catch (cause) {
             if (mounted.current) setError(cause instanceof Error ? cause.message : 'Unable to load photos.')
           } finally {
@@ -52,7 +81,7 @@ export function ProductPhotoEditor({ cover, photos, onChange, onBusyChange }: {
           }
   }
 
-  return <details className="product-photo-editor">
+  return <>{cropDialog}<details className="product-photo-editor">
     <summary>
       <span>Additional photos <span className="product-photo-editor__count">({photos.length}/5)</span><small>Optional</small></span>
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
@@ -97,7 +126,10 @@ export function ProductPhotoEditor({ cover, photos, onChange, onBusyChange }: {
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="product-photo-editor__photos">
       {photos.map((photo, index) => <div key={`${index}-${photo}`}>
-        <img src={photo} alt={`Additional product photo ${index + 1}`} />
+        <button type="button" className="product-recrop-trigger" aria-label={`Crop additional photo ${index + 1}`} aria-haspopup="dialog" onClick={() => void cropExistingPhoto(index)}>
+          <img src={photo} alt={`Additional product photo ${index + 1}`} />
+          <span>Click to crop</span>
+        </button>
         <button type="button" className="text-btn" disabled={index === 0} onClick={() => {
           const next = [...photos]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; onChange(next)
         }}>Move earlier</button>
@@ -105,5 +137,5 @@ export function ProductPhotoEditor({ cover, photos, onChange, onBusyChange }: {
       </div>)}
     </div>
     </fieldset>
-  </details>
+  </details></>
 }

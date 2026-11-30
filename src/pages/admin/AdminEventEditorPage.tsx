@@ -19,6 +19,7 @@ interface EventForm {
   capacity: string
   entryFee: string
   prizes: { label: string; amount: string }[]
+  cardPrizes: { label: string; reward: string }[]
   featured: boolean
   registrationOpens: string
   registrationCloses: string
@@ -49,6 +50,7 @@ const initialForm = (): EventForm => ({
   capacity: '32',
   entryFee: '350',
   prizes: [{ label: 'Cash prize', amount: '15000' }],
+  cardPrizes: [],
   featured: false,
   registrationOpens: '',
   registrationCloses: '',
@@ -79,7 +81,8 @@ export function AdminEventEditorPage() {
           entrants: String(existing.entrants),
           capacity: String(existing.capacity),
           entryFee: String(existing.entryFee),
-          prizes: (existing.prizes?.length ? existing.prizes : existing.prize > 0 ? [{ label: 'Cash prize', amount: existing.prize }] : []).map((prize) => ({ label: prize.label, amount: String(prize.amount) })),
+          prizes: (existing.prizes?.length ? existing.prizes.filter((prize) => prize.kind !== 'cards') : existing.prize > 0 ? [{ label: 'Cash prize', amount: existing.prize }] : []).map((prize) => ({ label: prize.label, amount: String(prize.amount) })),
+          cardPrizes: (existing.prizes ?? []).filter((prize) => prize.kind === 'cards').map((prize) => ({ label: prize.label, reward: prize.reward ?? '' })),
           featured: Boolean(existing.featured),
           registrationOpens: toLocalInput(existing.registrationOpens),
           registrationCloses: toLocalInput(existing.registrationCloses),
@@ -112,6 +115,11 @@ export function AdminEventEditorPage() {
       next.prizes = 'Each prize needs a name and a non-negative amount with up to two decimal places.'
     }
     if (prizeTotal > 99999999.99) next.prizes = 'Total prize pool cannot exceed PHP 99,999,999.99.'
+    if (form.cardPrizes.some((prize) => !prize.label.trim() || prize.label.trim().length > 100
+      || !prize.reward.trim() || prize.reward.trim().length > 500)) {
+      next.cardPrizes = 'Each card prize needs an award label (up to 100 characters) and reward details (up to 500 characters).'
+    }
+    if (form.prizes.length + form.cardPrizes.length > 200) next.cardPrizes = 'Add up to 200 cash and card prizes in total.'
     if (form.description.trim().length < 20) {
       next.description = 'Add at least 20 characters of event copy.'
     }
@@ -148,7 +156,10 @@ export function AdminEventEditorPage() {
       capacity: Number(form.capacity),
       entryFee: Number(form.entryFee),
       prize: prizeTotal,
-      prizes: form.prizes.map((prize) => ({ label: prize.label.trim(), amount: Number(prize.amount) })),
+      prizes: [
+        ...form.prizes.map((prize) => ({ label: prize.label.trim(), amount: Number(prize.amount) })),
+        ...form.cardPrizes.map((prize) => ({ label: prize.label.trim(), amount: 0, kind: 'cards' as const, reward: prize.reward.trim() })),
+      ],
       currency: 'PHP' as const,
       featured: form.featured,
       registrationOpens: toIso(form.registrationOpens) || undefined,
@@ -423,7 +434,7 @@ export function AdminEventEditorPage() {
               </label>
               <div className="field">
                 <span className="field__label">Total cash prize pool (PHP)</span>
-                <strong>{formatCurrency(prizeTotal)}</strong>
+                <strong>{prizeTotal > 0 ? formatCurrency(prizeTotal) : form.cardPrizes.length ? 'No cash prizes — card rewards only' : 'TBA'}</strong>
                 <span className="field__hint">Calculated from the prizes below. Save the event to apply changes.</span>
               </div>
             </div>
@@ -456,8 +467,34 @@ export function AdminEventEditorPage() {
                 </div>
               ))}
               {errors.prizes && <p className="field__error" role="alert">{errors.prizes}</p>}
-              <button type="button" className="btn btn--ghost" disabled={form.prizes.length >= 200}
+              <button type="button" className="btn btn--ghost" disabled={form.prizes.length + form.cardPrizes.length >= 200}
                 onClick={() => update('prizes', [...form.prizes, { label: '', amount: '' }])}>Add prize</button>
+            </details>
+            <details className="event-prizes-editor" open>
+              <summary>Card prize structure ({form.cardPrizes.length})</summary>
+              <p className="field__hint">List booster packs, promo cards, or other card rewards for each placement or participant. These do not add to the cash pool.</p>
+              {form.cardPrizes.length === 0 && <p>No card prizes added yet.</p>}
+              {form.cardPrizes.map((prize, index) => (
+                <div className="event-prizes-editor__row" key={index}>
+                  <label className="field">
+                    <span className="field__label">Award / recipients</span>
+                    <input list="event-prize-labels" maxLength={100} required value={prize.label} placeholder="Champion or All participants"
+                      aria-invalid={Boolean(errors.cardPrizes)}
+                      onChange={(event) => update('cardPrizes', form.cardPrizes.map((item, i) => i === index ? { ...item, label: event.target.value } : item))} />
+                  </label>
+                  <label className="field">
+                    <span className="field__label">Card rewards</span>
+                    <textarea rows={2} maxLength={500} required value={prize.reward} placeholder="2 booster packs + 1 promo card"
+                      aria-invalid={Boolean(errors.cardPrizes)}
+                      onChange={(event) => update('cardPrizes', form.cardPrizes.map((item, i) => i === index ? { ...item, reward: event.target.value } : item))} />
+                  </label>
+                  <button type="button" className="btn btn--ghost" aria-label={`Remove card prize ${index + 1}`}
+                    onClick={() => update('cardPrizes', form.cardPrizes.filter((_, i) => i !== index))}>Remove</button>
+                </div>
+              ))}
+              {errors.cardPrizes && <p className="field__error" role="alert">{errors.cardPrizes}</p>}
+              <button type="button" className="btn btn--ghost" disabled={form.prizes.length + form.cardPrizes.length >= 200}
+                onClick={() => update('cardPrizes', [...form.cardPrizes, { label: '', reward: '' }])}>Add card prize</button>
             </details>
           </section>
         </div>

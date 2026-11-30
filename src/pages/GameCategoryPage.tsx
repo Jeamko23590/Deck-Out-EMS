@@ -6,7 +6,8 @@ import { useApp } from '../context/AppContext'
 import { TournamentCollection } from '../components/TournamentCollection'
 import { ResultsGrid } from '../components/ResultsGrid'
 import { Leaderboard } from '../components/Leaderboard'
-import { formatCurrency, sortTournaments } from '../lib/format'
+import { GameMerchandise } from '../components/GameMerchandise'
+import { formatPrizePool, sortTournaments } from '../lib/format'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -41,7 +42,7 @@ export function GameCategoryPage() {
   const { tournaments, results, leaderboard } = useApp()
   const [tab, setTab] = useState<Tab>('tournaments')
 
-  usePageTitle(game ? game.shortName : 'Circuit not found')
+  usePageTitle(game ? game.shortName : 'Game not found')
 
   useEffect(() => {
     setTab('tournaments')
@@ -101,10 +102,6 @@ export function GameCategoryPage() {
 
           <div className="game-banner__inner">
             <div className="game-banner__copy">
-              <p className="eyebrow">
-                <span className="eyebrow__bar" aria-hidden="true" />
-                {game.seasonLabel} · 2026
-              </p>
               <h1>{game.name}</h1>
               <p className="game-banner__tagline">{game.tagline}</p>
               <p className="game-banner__desc">{game.description}</p>
@@ -123,7 +120,7 @@ export function GameCategoryPage() {
                   className="btn btn--ghost"
                   onClick={() => setTab('standings')}
                 >
-                  Season standings
+                  Player standings
                 </button>
               </div>
 
@@ -138,7 +135,7 @@ export function GameCategoryPage() {
                 </div>
                 <div>
               <dt>Prize pool</dt>
-                  <dd>{formatCurrency(prizeTotal)}</dd>
+                  <dd>{formatPrizePool(prizeTotal)}</dd>
                 </div>
               </dl>
             </div>
@@ -173,7 +170,7 @@ export function GameCategoryPage() {
               <TournamentCollection
                 items={events}
                 emptyTitle="No events scheduled"
-                emptyMessage="This circuit has no events in the current window. Check back after the next calendar update."
+                emptyMessage="This game has no events in the current window. Check back after the next calendar update."
               />
               <p className="page-note">
                 {game.shortName} event listings published by the organizers.
@@ -199,10 +196,12 @@ export function GameCategoryPage() {
             </div>
           )}
 
+          <GameMerchandise game={game} />
+
           <div className="circuit-switcher">
             <p className="eyebrow">
               <span className="eyebrow__bar" aria-hidden="true" />
-              Switch circuit
+              Browse other games
             </p>
             <div className="circuit-switcher__list">
               {games

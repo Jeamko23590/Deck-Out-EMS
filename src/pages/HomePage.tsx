@@ -49,7 +49,7 @@ export function HomePage() {
           <SectionHeader
             kicker="On the calendar"
             title="Featured tournaments"
-            description="Live brackets, open registrations and championship nights across every circuit."
+            description="Live brackets, open registrations and championship nights across every game."
             action={<ArrowLink to="/tournaments" label="View all events" />}
           />
           <div className="home-tabs" role="tablist" aria-label="Featured tournament status">
@@ -90,7 +90,7 @@ export function HomePage() {
         <div className="container">
           <SectionHeader
             kicker="Season standings"
-            title="Circuit leaders"
+            title="Top players"
             description="The top point earners across the 2026 season. Filter the full leaderboard by game and metric."
             action={<ArrowLink to="/rankings" label="Full rankings" />}
           />
@@ -130,7 +130,7 @@ export function HomePage() {
           <div>
             <p className="eyebrow">
               <span className="eyebrow__bar" aria-hidden="true" />
-              Enter the circuit
+              Join an event
             </p>
             <h2>
               Your next match
@@ -144,7 +144,7 @@ export function HomePage() {
               <span className="btn__arrow" aria-hidden="true">→</span>
             </Link>
             <Link to="/games" className="btn btn--ghost">
-              Explore the circuits
+              Explore the games
             </Link>
           </div>
         </div>

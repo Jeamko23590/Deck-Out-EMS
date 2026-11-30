@@ -1,3 +1,26 @@
+.product-recrop-trigger {
+  display: block;
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.product-recrop-trigger > img { display: block; }
+.product-recrop-trigger > span {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 5px 8px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-size: 12px;
+}
+.product-recrop-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.product-recrop-trigger:disabled { cursor: wait; opacity: 0.6; }
+
 .product-photo-trigger {
   display: block;
   width: 100%;

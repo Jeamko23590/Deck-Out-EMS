@@ -1,4 +1,4 @@
-import { flagEmoji, formatCurrency, formatDate } from '../lib/format'
+import { flagEmoji, formatPrizePool, formatDate } from '../lib/format'
 import { gameBySlug } from '../data/games'
 import { useApp } from '../context/AppContext'
 import { Modal } from './ui/Modal'
@@ -52,7 +52,7 @@ export function ResultsModal({ resultId, onClose }: { resultId: string; onClose:
           </div>
           <div className="champion-banner__prize">
             <span>Prize awarded</span>
-            <strong>{formatCurrency(result.prize)}</strong>
+            <strong>{formatPrizePool(result.prize)}</strong>
           </div>
         </div>
 

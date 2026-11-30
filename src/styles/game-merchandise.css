@@ -1,0 +1,51 @@
+.game-merchandise {
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.game-merchandise .merch-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-merchandise .merch-card__image-wrap {
+  display: block;
+}
+
+.game-merchandise .merch-card__image-wrap img {
+  object-fit: contain;
+}
+
+.game-merchandise .merch-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.game-merchandise .merch-card__heading {
+  flex-wrap: wrap;
+}
+
+.game-merchandise .merch-card__heading h3,
+.game-merchandise .merch-card__body > p {
+  overflow-wrap: anywhere;
+}
+
+.game-merchandise .merch-card__body > p {
+  margin-bottom: 16px;
+}
+
+.game-merchandise .merch-card__foot {
+  margin-top: auto;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.game-merchandise .merch-card__foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

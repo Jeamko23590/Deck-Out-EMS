@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Tournament } from '../types'
 import { gameBySlug } from '../data/games'
-import { formatCurrency, formatDate, formatDateTime, formatNumber, statusLabel } from '../lib/format'
+import { formatCurrency, formatDate, formatDateTime, formatNumber, formatPrizePool, statusLabel } from '../lib/format'
 import { isRegistrationOpen, registrationStatusMessage } from '../lib/events'
 import { Modal } from './ui/Modal'
 import { StatusBadge } from './ui/StatusBadge'
@@ -63,10 +63,10 @@ export function TournamentDetailsModal({ tournament, onClose, onResults }: Props
             <div>
               <dt>Prize pool</dt>
               <dd>
-                {formatCurrency(tournament.prize)}
-                {Boolean(tournament.prizes?.length) && (
+                {formatPrizePool(tournament.prize, false, tournament.prizes)}
+                {Boolean(tournament.prizes?.some((prize) => prize.kind !== 'cards' && prize.amount > 0)) && (
                   <ul>
-                    {tournament.prizes?.map((prize, index) => (
+                    {tournament.prizes?.filter((prize) => prize.kind !== 'cards' && prize.amount > 0).map((prize, index) => (
                       <li key={index}>{prize.label}: {formatCurrency(prize.amount)}</li>
                     ))}
                   </ul>
@@ -87,13 +87,21 @@ export function TournamentDetailsModal({ tournament, onClose, onResults }: Props
                     : 'Open until field is full'}
               </dd>
             </div>
-            <div>
-              <dt>Circuit</dt>
-              <dd>
-                {game.name} · {game.seasonLabel}
-              </dd>
-            </div>
           </dl>
+
+          {tournament.prizes?.some((prize) => prize.kind === 'cards') && (
+            <section className="details__card-prizes" aria-label="Card prize structure">
+              <h3>Card prize structure</h3>
+              <dl className="details__grid">
+                {tournament.prizes.filter((prize) => prize.kind === 'cards').map((prize, index) => (
+                  <div key={index}>
+                    <dt>{prize.label}</dt>
+                    <dd>{prize.reward}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
 
           <ApprovedPlayers tournamentId={tournament.id} />
 

@@ -58,14 +58,14 @@ export function AdminEventResults({ event, registrations, existing }: {
   return (
     <section className="admin-panel event-results-editor">
       <div className="admin-panel__head"><div><p className="eyebrow">Results desk</p><h2>{existing ? 'Edit published results' : 'Publish results'}</h2></div></div>
-      <p>Enter final placements and awarded circuit points. Add every match in play order to calculate Elo and win records. Elo starts at 1000 with K=32.</p>
+      <p>Enter final placements and awarded tournament points. Add every match in play order to calculate Elo and win records. Elo starts at 1000 with K=32.</p>
       {event.status !== 'ended' && <p>Finish the event before publishing its final results.</p>}
       {approved.length === 0 && !existing && <p>No approved players are available for manual selection. Confirm registrations and payments, or import historical standings from CSV.</p>}
       <form onSubmit={submit}>
         <ResultCsvImport key={event.id} event={event} registrations={registrations} hasDraft={standings.length > 0 || matches.length > 0}
           disabled={saving || event.status !== 'ended'} onImport={(rows) => {
             setStandings(rows); setMatches([]); setError('')
-            setFeedback('CSV added to the draft. Review player names, circuit points and W-L-D records, then publish to save.')
+            setFeedback('CSV added to the draft. Review player names, tournament points and W-L-D records, then publish to save.')
           }} />
         <fieldset disabled={saving || event.status !== 'ended'}>
           <legend>Final standings</legend>

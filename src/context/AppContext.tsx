@@ -201,7 +201,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [commit, reloadAdmin])
 
   const updateTournament = useCallback(async (id: string, patch: Partial<Tournament>) => {
-    await emsApi.tournaments.update(id, patch)
+    const { tournament: saved } = await emsApi.tournaments.update(id, patch)
+    const cardPrizes = patch.prizes?.filter((prize) => prize.kind === 'cards') ?? []
+    if (cardPrizes.some((prize) => !saved.prizes?.some((entry) => entry.kind === 'cards'
+      && entry.label === prize.label && entry.reward === prize.reward))) {
+      throw new Error('The server did not retain the card rewards. Keep this form open, restart the backend to load the card-prize update, then save again.')
+    }
     await reloadAdmin()
   }, [reloadAdmin])
 

@@ -8,9 +8,9 @@ export function GameCategorySection({ compact = false }: { compact?: boolean }) 
     <section className="section section--categories" id="games">
       <div className="container">
         <SectionHeader
-          kicker="The circuit"
+          kicker="Our games"
           title="Choose your arena"
-          description="Game communities, each with its own rules, rhythm and competitive culture. Pick a circuit to see its events, champions and standings."
+          description="Game communities, each with its own rules, rhythm and competitive culture. Pick a game to see its events, champions and standings."
           action={<ArrowLink to="/more-games" label="Discover more games" />}
         />
 

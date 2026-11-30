@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
 import { ProductPhotoEditor } from '../../components/ProductPhotoEditor'
 import { photoBudgetError } from '../../lib/productPhotos'
+import { useProductImageCrop } from '../../hooks/useProductImageCrop'
 import { Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -48,6 +49,12 @@ export function AdminMerchandisePage() {
   const catalogAction = useRef(false)
   const [gallerySession, setGallerySession] = useState(0)
   const [photosBusy, setPhotosBusy] = useState(false)
+  const [coverBusy, setCoverBusy] = useState(false)
+  const coverReading = useRef(false)
+  const coverSession = useRef(0)
+  const mounted = useRef(true)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
+  const { cropImage, cropDialog } = useProductImageCrop(form.section === 'cards' ? 5 / 6 : 4 / 3)
   const [imageMode, setImageMode] = useState<'url' | 'upload'>('url')
   const [isDraggingImage, setIsDraggingImage] = useState(false)
   const imageInput = useRef<HTMLInputElement>(null)
@@ -97,23 +104,59 @@ export function AdminMerchandisePage() {
     } finally { catalogAction.current = false; setCatalogBusy(false) }
   }
 
-  const startEdit = (item: Merchandise) => { setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(item.id); setEditingSection(item.section === 'singles' ? 'singles' : 'merch'); setForm(fromItem(item)); setImageMode(item.imageUrl.startsWith('data:image/') ? 'upload' : 'url'); setError('') }
-  const cancelEdit = () => { setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(null); setEditingSection(null); setForm(blankForm()); setImageMode('url'); setError('') }
+  const startEdit = (item: Merchandise) => { coverSession.current += 1; setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(item.id); setEditingSection(item.section === 'singles' ? 'singles' : 'merch'); setForm(fromItem(item)); setImageMode(item.imageUrl.startsWith('data:image/') ? 'upload' : 'url'); setError('') }
+  const cancelEdit = () => { coverSession.current += 1; setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(null); setEditingSection(null); setForm(blankForm()); setImageMode('url'); setError('') }
+  const cropExistingCover = async () => {
+    if (!form.imageUrl || coverReading.current || photosBusy) return
+    const session = coverSession.current
+    coverReading.current = true
+    setCoverBusy(true)
+    try {
+      const cropped = await cropImage(form.imageUrl)
+      if (!cropped || !mounted.current || session !== coverSession.current) return
+      const problem = photoBudgetError(cropped, form.additionalImages)
+      if (problem) { setError(problem); return }
+      setForm((current) => ({ ...current, imageUrl: cropped }))
+      setImageMode('upload')
+      setError('')
+    } finally {
+      coverReading.current = false
+      if (mounted.current) setCoverBusy(false)
+    }
+  }
   const useImageFile = (file?: File) => {
-    if (!file) return
+    if (!file || coverReading.current || photosBusy) return
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) return setError('Choose a JPG, PNG, WebP, or GIF image.')
     if (file.size > 4 * 1024 * 1024) return setError('Image must be 4 MB or smaller.')
     const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setForm((current) => ({ ...current, imageUrl: reader.result as string }))
+    const session = coverSession.current
+    coverReading.current = true
+    setCoverBusy(true)
+    reader.onload = async () => {
+      try {
+        if (!mounted.current || session !== coverSession.current) return
+        if (typeof reader.result !== 'string') { setError('Unable to read the selected image.'); return }
+        const cropped = await cropImage(reader.result)
+        if (!cropped || !mounted.current || session !== coverSession.current) return
+        const problem = photoBudgetError(cropped, form.additionalImages)
+        if (problem) { setError(problem); return }
+        setForm((current) => ({ ...current, imageUrl: cropped }))
         setError('')
-      } else setError('Unable to read the selected image.')
+      } finally {
+        coverReading.current = false
+        if (mounted.current) setCoverBusy(false)
+      }
     }
-    reader.onerror = () => setError('Unable to read the selected image.')
+    reader.onerror = () => {
+      coverReading.current = false
+      if (mounted.current) { setCoverBusy(false); setError('Unable to read the selected image.') }
+    }
     reader.readAsDataURL(file)
   }
-  const onImageSelected = (event: ChangeEvent<HTMLInputElement>) => useImageFile(event.target.files?.[0])
+  const onImageSelected = (event: ChangeEvent<HTMLInputElement>) => {
+    useImageFile(event.target.files?.[0])
+    event.target.value = ''
+  }
   const onImageDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault()
     setIsDraggingImage(false)
@@ -121,7 +164,7 @@ export function AdminMerchandisePage() {
   }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (photosBusy || catalogAction.current) return
+    if (photosBusy || coverBusy || catalogAction.current) return
     const photoError = photoBudgetError(form.imageUrl, form.additionalImages)
     if (photoError) return setError(photoError)
     const price = Number(form.price)
@@ -145,6 +188,7 @@ export function AdminMerchandisePage() {
   }
 
   return <div className="admin-page">
+    {cropDialog}
     <header className="admin-page__head">
       <div><p className="eyebrow">Shop catalog</p><h1>Merchandise &amp; singles</h1><p>Manage cafe merchandise and sealed card products here. Individual cards go into the dedicated singles section.</p></div>
       <Link to="/merchandise" className="btn btn--ghost">View public shop ↗</Link>
@@ -155,7 +199,7 @@ export function AdminMerchandisePage() {
         <div className="admin-panel__head"><div><p className="eyebrow">{editingId ? 'Edit listing' : 'New listing'}</p><h2>{editingId ? form.section === 'cards' ? 'Single details' : 'Product details' : form.section === 'cards' ? 'Add single' : 'Add merchandise'}</h2></div></div>
         <label className="field"><span className="field__label">Product name</span><input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Decked Out Club Tee" /></label>
         <label className="field"><span className="field__label">Description</span><textarea rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="What makes this item worth picking up?" /></label>
-        <label className="field"><span className="field__label">Shop section</span><select value={form.section} disabled={Boolean(editingId)} onChange={(event) => setForm({ ...form, section: event.target.value as 'merch' | 'cards', game: '' })}><option value="merch">Merchandise (including sealed packs)</option><option value="cards">Singles</option></select></label>
+        <label className="field"><span className="field__label">Shop section</span><select value={form.section} disabled={Boolean(editingId) || coverBusy || photosBusy} onChange={(event) => setForm({ ...form, section: event.target.value as 'merch' | 'cards', game: '' })}><option value="merch">Merchandise (including sealed packs)</option><option value="cards">Singles</option></select></label>
         {form.section === 'cards' && <>
           <label className="field"><span className="field__label">Card game</span><input list="merch-card-games" value={form.game} onChange={(event) => setForm({ ...form, game: event.target.value })} placeholder="Riftbound, Pokémon, Magic…" /><datalist id="merch-card-games">{cardGames.map((game) => <option key={game} value={game} />)}</datalist><span className="field__hint">Choose an existing game or type a new one to add it to Singles.</span></label>
           <div className="field-row"><label className="field"><span className="field__label">Set / expansion</span><input value={form.setName} onChange={(event) => setForm({ ...form, setName: event.target.value })} placeholder="Set name" /></label><label className="field"><span className="field__label">Card number</span><input value={form.cardNumber} onChange={(event) => setForm({ ...form, cardNumber: event.target.value })} placeholder="Optional" /></label></div>
@@ -175,8 +219,18 @@ export function AdminMerchandisePage() {
           </>}
           <span className="field__hint">Uploaded images stay in the {form.section === 'cards' ? 'EMS singles catalog' : 'shared product record for EMS and POS'}. Leave blank to use the shop placeholder.</span>
         </div>
-        {form.imageUrl && <><img className="merch-admin-preview" src={form.imageUrl} alt="Product preview" /><button className="text-btn" type="button" onClick={() => setForm({ ...form, imageUrl: '' })}>Remove image</button></>}
-        <ProductPhotoEditor key={gallerySession} cover={form.imageUrl} photos={form.additionalImages} onBusyChange={setPhotosBusy} onChange={(additionalImages) => setForm((current) => ({ ...current, additionalImages }))} />
+        {form.imageUrl && <>
+          <button className="product-recrop-trigger" type="button" disabled={coverBusy || photosBusy} aria-label="Crop cover photo" aria-haspopup="dialog" onClick={() => void cropExistingCover()}>
+            <img className="merch-admin-preview" src={form.imageUrl} alt="Product preview" />
+            <span>Click to crop</span>
+          </button>
+          <button className="text-btn" type="button" disabled={coverBusy || photosBusy} onClick={() => setForm({ ...form, imageUrl: '' })}>Remove image</button>
+        </>}
+        {coverBusy && <p role="status">Preparing cover photo…</p>}
+        <fieldset disabled={coverBusy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <legend className="sr-only">Product gallery</legend>
+          <ProductPhotoEditor key={`${gallerySession}-${form.section}`} cropRatio={form.section === 'cards' ? 5 / 6 : 4 / 3} cover={form.imageUrl} photos={form.additionalImages} onBusyChange={setPhotosBusy} onChange={(additionalImages) => setForm((current) => ({ ...current, additionalImages }))} />
+        </fieldset>
         <div className="field-row">
           <label className="field"><span className="field__label">Price (PHP)</span><input type="number" min="0" step="0.01" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} placeholder="650" /></label>
           <label className="field"><span className="field__label">Stock quantity</span><input type="number" min="0" step="1" value={form.stock} onChange={(event) => setForm({ ...form, stock: event.target.value })} /></label>
@@ -185,7 +239,7 @@ export function AdminMerchandisePage() {
         <label className="field"><span className="field__label">Tags</span><input value={form.tags} onChange={(event) => setForm({ ...form, tags: event.target.value })} placeholder="TCG, Club Gear, New" /><span className="field__hint">Separate tags with commas. New tags are added as you use them.</span></label>
         <label className="merch-publish-toggle"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /><span><strong>Show in public shop</strong><small>Unpublished items stay in this admin catalog.</small></span></label>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="admin-form__actions"><button className="btn btn--primary" type="submit" disabled={photosBusy || catalogBusy}>{editingId ? 'Save changes' : 'Create listing'}</button>{editingId && <button className="btn btn--ghost" type="button" onClick={cancelEdit}>Cancel</button>}</div>
+        <div className="admin-form__actions"><button className="btn btn--primary" type="submit" disabled={photosBusy || coverBusy || catalogBusy}>{editingId ? 'Save changes' : 'Create listing'}</button>{editingId && <button className="btn btn--ghost" type="button" onClick={cancelEdit}>Cancel</button>}</div>
       </form>
 
       <section className="admin-panel merch-admin-list">

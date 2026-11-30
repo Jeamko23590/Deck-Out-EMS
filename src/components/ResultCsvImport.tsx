@@ -4,7 +4,7 @@ import { csvFields, mapResultCsv, readResultCsv, type CsvMapping, type ImportedS
 
 const gameGuides: Partial<Record<Tournament['game'], { label: string; url: string; help: string }>> = {
   pokemon: { label: 'Pokemon / Limitless organizer guide', url: 'https://docs.limitlesstcg.com/organizer', help: 'Supports your GYM export: Ranking, Player ID, Alphabet Name, Match Point. This file does not include W-L-D records.' },
-  riftbound: { label: 'Riftbound organized play', url: 'https://playriftbound.com/en-us/news/announcements/introducing-the-new-playriftboundcom/', help: 'Supports your Skirmish export: Rank, Player Name, Record, Score, OMW%, GW%, OGW%. Tiebreakers do not become circuit points.' },
+  riftbound: { label: 'Riftbound organized play', url: 'https://playriftbound.com/en-us/news/announcements/introducing-the-new-playriftboundcom/', help: 'Supports your Skirmish export: Rank, Player Name, Record, Score, OMW%, GW%, OGW%. Tiebreakers do not become tournament points.' },
   cyberpunk: { label: 'Cyberpunk / Melee organizer guide', url: 'https://cyberpunktcg.com/blog/melee-announcement', help: 'Melee supports CSV export from Standings Actions. Upload final standings and review the column mapping.' },
   mtg: { label: 'Wizards EventLink guide', url: 'https://wpn.wizards.com/en/news/definitive-guide-wizards-eventlink', help: 'Use final standings from your organizer. Melee offers standings CSV exports; for EventLink, use the template if no standings export is available. Player-registration CSVs do not contain results.' },
   'flesh-and-blood': { label: 'Flesh and Blood GEM guide', url: 'https://storage.googleapis.com/fabtcg.com/media/documents/How_to_use_GEM_Software_11112019.pdf', help: 'Use GEM final standings. Map your CSV columns, or transfer the standings to the template. A native CSV layout has not been confirmed.' },
@@ -102,7 +102,7 @@ export function ResultCsvImport({ event, registrations, hasDraft, disabled, onIm
         </tr>)}</tbody>
       </table></div>
       {preview.some((row) => !row.record) && <p className="admin-feedback admin-feedback--warning">Missing W-L-D records must be entered in the draft before publishing. Scores cannot determine wins and losses.</p>}
-      <label className="result-csv-import__choice"><input type="checkbox" checked={useScores} disabled={!mapping || mapping.points < 0} onChange={(e) => setUseScores(e.target.checked)} />Use website scores as awarded circuit points. Otherwise, points start at zero for manual entry.</label>
+      <label className="result-csv-import__choice"><input type="checkbox" checked={useScores} disabled={!mapping || mapping.points < 0} onChange={(e) => setUseScores(e.target.checked)} />Use website scores as awarded tournament points. Otherwise, points start at zero for manual entry.</label>
       {hasDraft && <label className="result-csv-import__choice"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />Replace the current draft standings and match outcomes. Published results change only after publishing.</label>}
       <button type="button" className="btn btn--primary btn--small" disabled={hasDraft && !replace} onClick={apply}>Use imported standings</button>
     </>}

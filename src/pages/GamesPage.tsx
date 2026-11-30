@@ -40,7 +40,7 @@ export function GamesPage() {
             </div>
             <div className="page-hero__aside">
               <div className="page-hero__stat">
-                <span>Circuits</span>
+                <span>Games</span>
                 <strong>{String(listedGames.length).padStart(2, '0')}</strong>
               </div>
               <div className="page-hero__stat">

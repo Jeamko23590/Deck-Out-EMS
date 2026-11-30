@@ -2456,6 +2456,29 @@ ul {
   color: var(--muted-2);
 }
 
+.details__card-prizes {
+  margin-block: 28px;
+}
+
+.details__card-prizes .details__grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.details__card-prizes .details__grid > div {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.details__card-prizes .details__grid dd {
+  margin-top: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
 .details__note {
   display: flex;
   gap: 12px;

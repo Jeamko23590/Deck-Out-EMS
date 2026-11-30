@@ -1,0 +1,25 @@
+.product-image-cropper { display: grid; gap: 16px; }
+.product-image-cropper > p { color: var(--muted); line-height: 1.6; }
+/* Deprecated slider preview replaced by the direct crop selection below. */
+.product-image-cropper__workspace { padding: 20px; background: #09090b; border: 1px solid var(--line); }
+.product-image-cropper__stage { position: relative; margin-inline: auto; isolation: isolate; background: #000; }
+.product-image-cropper__stage > img { position: absolute; display: block; user-select: none; }
+.product-image-cropper__selection { position: absolute; outline: 1px solid #fff; }
+.product-image-cropper__selection::before {
+  content: ''; position: absolute; inset: 0; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.62);
+  pointer-events: none;
+}
+.product-image-cropper__workspace { overflow: hidden; }
+.product-image-cropper__move { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: move; touch-action: none; }
+.product-image-cropper__grid { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(to right, transparent calc(33.333% - 0.5px), #ffffff70 33.333%, transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), #ffffff70 66.666%, transparent calc(66.666% + 0.5px)),
+  linear-gradient(to bottom, transparent calc(33.333% - 0.5px), #ffffff70 33.333%, transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), #ffffff70 66.666%, transparent calc(66.666% + 0.5px)); }
+.product-image-cropper__handle { position: absolute; z-index: 1; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; touch-action: none; }
+.product-image-cropper__handle::after { content: ''; position: absolute; inset: 10px; border: 1px solid #171719; background: #fff; border-radius: 2px; }
+.product-image-cropper__handle--nw { left: 0; top: 0; transform: translate(-50%, -50%); cursor: nwse-resize; }
+.product-image-cropper__handle--ne { right: 0; top: 0; transform: translate(50%, -50%); cursor: nesw-resize; }
+.product-image-cropper__handle--sw { left: 0; bottom: 0; transform: translate(-50%, 50%); cursor: nesw-resize; }
+.product-image-cropper__handle--se { right: 0; bottom: 0; transform: translate(50%, 50%); cursor: nwse-resize; }
+.product-image-cropper__move:focus-visible, .product-image-cropper__handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.product-image-cropper__toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
+.product-image-cropper__toolbar button { min-height: 40px; }

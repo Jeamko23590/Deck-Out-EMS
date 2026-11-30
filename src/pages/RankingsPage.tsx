@@ -30,7 +30,7 @@ export function RankingsPage() {
                 <span className="text-dim">& leaders.</span>
               </h1>
               <p className="page-hero__lede">
-                Circuit points across every game system. Filter by game or sort metric to see
+                Tournament points across every game system. Filter by game or sort metric to see
                 who is setting the pace.
               </p>
             </div>
@@ -78,9 +78,9 @@ export function RankingsPage() {
                 How points work
               </p>
               <p>
-                Circuit points come from published event standings. Wins come from recorded matches,
+                Tournament points come from published event standings. Wins come from recorded matches,
                 or historical win records when matches are unavailable. Elo starts at 1000 and
-                changes after each recorded opponent match using K=32. Filter by game to compare players in the same circuit.
+                changes after each recorded opponent match using K=32. Filter by game to compare players in the same game.
               </p>
             </div>
             <Link to="/tournaments?status=upcoming" className="btn btn--ghost">

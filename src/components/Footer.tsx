@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { games } from '../data/games'
 import { BrandLogo } from './BrandLogo'
 
@@ -30,7 +30,7 @@ export function Footer() {
           </nav>
 
           <nav className="footer-col" aria-label="Game categories">
-            <h3>Circuits</h3>
+            <h3>Games</h3>
             {games.map((game) => (
               <Link key={game.slug} to={`/games/${game.slug}`}>
                 {game.shortName}

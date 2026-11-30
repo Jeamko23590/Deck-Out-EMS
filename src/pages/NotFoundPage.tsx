@@ -13,7 +13,7 @@ export function NotFoundPage() {
         </p>
         <h1>404</h1>
         <h2>This page has been eliminated.</h2>
-        <p>The circuit you’re looking for doesn’t exist — or the link has already wrapped up.</p>
+        <p>The page you’re looking for doesn’t exist — or the link has already wrapped up.</p>
         <div className="notfound__actions">
           <Link to="/" className="btn btn--primary">
             Back to home

@@ -113,7 +113,7 @@ export function TournamentsPage() {
                 <span className="text-dim">calendar.</span>
               </h1>
               <p className="page-hero__lede">
-                Search the event calendar, filter by circuit and status, and save events you want to follow.
+                Search the event calendar, filter by game and status, and save events you want to follow.
               </p>
             </div>
             <div className="page-hero__seal" aria-hidden="true">
