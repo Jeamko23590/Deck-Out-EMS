@@ -1339,6 +1339,41 @@
   line-height: 1.5;
 }
 
+.result-csv-import {
+  display: grid;
+  gap: 14px;
+}
+
+.result-csv-import__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+}
+
+.result-csv-import__mapping {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+
+.result-csv-import__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.5;
+}
+
+.result-csv-import__choice input[type='checkbox'] {
+  width: auto;
+  flex: 0 0 auto;
+  margin-top: 4px;
+}
+
+.result-csv-import input[type='file'] {
+  max-width: 100%;
+}
+
 /* ---------- Login ---------- */
 
 .admin-login {

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useApp } from '../context/AppContext'
+import { ResultCsvImport } from './ResultCsvImport'
 import type { Registration, Standing, Tournament, TournamentResult } from '../types'
 
 interface MatchInput { player: string; opponent: string; score: 0 | 0.5 | 1 }
@@ -48,7 +49,9 @@ export function AdminEventResults({ event, registrations, existing }: {
         runnerUpCountry: sorted.find((standing) => standing.place === 2)?.country ?? '',
         prize: existing?.prize ?? event.prize, summary, standings: payloadStandings }, existing?.id)
       setStandings(payloadStandings)
-      setFeedback('Results published. Points, wins and Elo standings have been recalculated.')
+      setFeedback(matches.length
+        ? 'Results published. Points, wins and Elo standings have been recalculated.'
+        : 'Results published. Points and wins have been recalculated. No match outcomes were supplied for Elo.')
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to publish results.') }
     finally { setSaving(false) }
   }
@@ -57,8 +60,13 @@ export function AdminEventResults({ event, registrations, existing }: {
       <div className="admin-panel__head"><div><p className="eyebrow">Results desk</p><h2>{existing ? 'Edit published results' : 'Publish results'}</h2></div></div>
       <p>Enter final placements and awarded circuit points. Add every match in play order to calculate Elo and win records. Elo starts at 1000 with K=32.</p>
       {event.status !== 'ended' && <p>Finish the event before publishing its final results.</p>}
-      {approved.length === 0 && !existing && <p>No approved players are available. Confirm players and verify their payments first.</p>}
+      {approved.length === 0 && !existing && <p>No approved players are available for manual selection. Confirm registrations and payments, or import historical standings from CSV.</p>}
       <form onSubmit={submit}>
+        <ResultCsvImport key={event.id} event={event} registrations={registrations} hasDraft={standings.length > 0 || matches.length > 0}
+          disabled={saving || event.status !== 'ended'} onImport={(rows) => {
+            setStandings(rows); setMatches([]); setError('')
+            setFeedback('CSV added to the draft. Review player names, circuit points and W-L-D records, then publish to save.')
+          }} />
         <fieldset disabled={saving || event.status !== 'ended'}>
           <legend>Final standings</legend>
           <div className="results-table-wrap"><table className="results-data-table">
