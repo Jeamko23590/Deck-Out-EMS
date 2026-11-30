@@ -5,6 +5,7 @@ import { TournamentDetailsModal } from './TournamentDetailsModal'
 import { ResultsModal } from './ResultsModal'
 
 interface TournamentCollectionProps {
+  showArtwork?: boolean
   items: Tournament[]
   emptyTitle?: string
   emptyMessage?: string
@@ -16,6 +17,7 @@ export function TournamentCollection({
   emptyTitle,
   emptyMessage,
   onReset,
+  showArtwork = false,
 }: TournamentCollectionProps) {
   const [selected, setSelected] = useState<Tournament | null>(null)
   const [resultId, setResultId] = useState<string | null>(null)
@@ -23,6 +25,7 @@ export function TournamentCollection({
   return (
     <>
       <TournamentGrid
+        showArtwork={showArtwork}
         tournaments={items}
         onOpen={setSelected}
         onResults={(id) => {

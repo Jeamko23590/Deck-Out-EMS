@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LandingHero } from '../components/LandingHero'
 import { FeaturedProductsCarousel } from '../components/FeaturedProductsCarousel'
@@ -10,9 +10,11 @@ import { ArrowLink } from '../components/ui/EmptyState'
 import { gameBySlug } from '../data/games'
 import { sortTournaments } from '../lib/format'
 import { isPublicTournament } from '../lib/events'
+import { emsApi } from '../lib/api'
 import { useApp } from '../context/AppContext'
 import { usePageTitle } from '../hooks/usePageTitle'
-import type { PublicTournamentStatus } from '../types'
+import type { PublicTournamentStatus, Tournament } from '../types'
+import '../styles/featured-events.css'
 
 const tabs: Array<{ value: 'all' | PublicTournamentStatus; label: string }> = [
   { value: 'all', label: 'All featured' },
@@ -25,15 +27,47 @@ export function HomePage() {
   usePageTitle()
   const [tab, setTab] = useState<'all' | PublicTournamentStatus>('all')
   const { tournaments, results, leaderboard } = useApp()
+  const [homeEvents, setHomeEvents] = useState<Tournament[]>(tournaments)
+  const [eventsLoading, setEventsLoading] = useState(true)
+  const [eventsError, setEventsError] = useState('')
+  const [refreshVersion, setRefreshVersion] = useState(0)
 
-  const featured = useMemo(() => {
-    const list = tournaments.filter(
+  useEffect(() => {
+    let active = true
+    let refreshing = false
+    setHomeEvents(tournaments)
+    setEventsLoading(true)
+    const refresh = async () => {
+      if (refreshing) return
+      refreshing = true
+      try {
+        const events = await emsApi.tournaments.list()
+        if (active) { setHomeEvents(events); setEventsError('') }
+      } catch (cause) {
+        if (active) setEventsError(cause instanceof Error ? cause.message : 'Unable to load featured events.')
+      } finally {
+        refreshing = false
+        if (active) setEventsLoading(false)
+      }
+    }
+    const refreshVisible = () => { if (document.visibilityState === 'visible') void refresh() }
+    void refresh()
+    const interval = window.setInterval(refreshVisible, 60_000)
+    window.addEventListener('focus', refreshVisible)
+    document.addEventListener('visibilitychange', refreshVisible)
+    return () => {
+      active = false
+      window.clearInterval(interval)
+      window.removeEventListener('focus', refreshVisible)
+      document.removeEventListener('visibilitychange', refreshVisible)
+    }
+  }, [tournaments, refreshVersion])
+
+  const allFeatured = useMemo(() => sortTournaments(homeEvents.filter(
       (event) =>
         isPublicTournament(event) && event.featured && event.status !== 'cancelled',
-    )
-    const filtered = tab === 'all' ? list : list.filter((event) => event.status === tab)
-    return sortTournaments(filtered).slice(0, 6)
-  }, [tab, tournaments])
+    )), [homeEvents])
+  const featured = tab === 'all' ? allFeatured : allFeatured.filter((event) => event.status === tab)
 
   const topPlayers = leaderboard.slice(0, 6)
 
@@ -41,38 +75,43 @@ export function HomePage() {
     <>
       <LandingHero />
       <FeaturedProductsCarousel />
-
-      <GameCategorySection />
-
-      <section className="section">
+      <section className={`section featured-events${featured.length === 1 ? ' featured-events--single' : ''}`} aria-label="Featured tournaments">
         <div className="container">
           <SectionHeader
-            kicker="On the calendar"
+            kicker="Your next game night"
             title="Featured tournaments"
-            description="Live brackets, open registrations and championship nights across every game."
+            description="Find your next event. Bring your deck, meet the community, and take your seat."
             action={<ArrowLink to="/tournaments" label="View all events" />}
           />
-          <div className="home-tabs" role="tablist" aria-label="Featured tournament status">
+          <div className="featured-events__filters" role="group" aria-label="Filter featured events by status">
             {tabs.map((item) => (
               <button
                 key={item.value}
                 type="button"
-                role="tab"
-                aria-selected={tab === item.value}
-                className={`home-tab ${tab === item.value ? 'is-active' : ''}`}
+                aria-pressed={tab === item.value}
+                className={tab === item.value ? 'is-active' : ''}
                 onClick={() => setTab(item.value)}
               >
                 {item.label}
+                <span>{item.value === 'all' ? allFeatured.length : allFeatured.filter((event) => event.status === item.value).length}</span>
               </button>
             ))}
           </div>
-          <TournamentCollection
+          {eventsError && <div className="featured-events__notice" role="alert">
+            <p>{eventsError}</p>
+            <button type="button" className="btn btn--ghost btn--small" onClick={() => setRefreshVersion((value) => value + 1)}>Retry featured events</button>
+          </div>}
+          {eventsLoading && !featured.length ? <p className="featured-events__notice" role="status">Loading featured events…</p> : (!eventsError || featured.length > 0) && <TournamentCollection
             items={featured}
+            showArtwork
             emptyTitle="Nothing in this window"
             emptyMessage="No featured events match this status right now. Try another tab or browse the full calendar."
-          />
+            onReset={tab !== 'all' ? () => setTab('all') : undefined}
+          />}
         </div>
       </section>
+
+      <GameCategorySection />
 
       <section className="section section--alt">
         <div className="container">

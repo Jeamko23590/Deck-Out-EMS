@@ -1,0 +1,146 @@
+.featured-events {
+  border-block: 1px solid var(--line);
+  background: radial-gradient(ellipse at 0 0, rgba(232, 173, 98, 0.045), transparent 60%), var(--bg);
+}
+.featured-events .section-head { margin-bottom: 24px; }
+.featured-events .section-desc { max-width: 58ch; line-height: 1.65; }
+.featured-events__filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.featured-events__filters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 9px 15px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.featured-events__filters button:hover { border-color: var(--accent); color: var(--text); }
+.featured-events__filters button.is-active { background: var(--accent); border-color: var(--accent); color: #111; }
+.featured-events__filters button > span { min-width: 20px; padding: 2px 5px; border-radius: 4px; background: rgba(128, 128, 128, 0.15); font-size: 11px; }
+.featured-events button:focus-visible, .featured-events a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.featured-events .tournament-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.featured-events .t-card { padding: 26px; border-radius: 12px; background: linear-gradient(135deg, #19191d, #101012); }
+.featured-events .t-card::before { height: 3px; }
+/* Full-card artwork replaces the deprecated standalone artwork banner below. */
+.featured-events .t-card { isolation: isolate; }
+.featured-events .t-card > :not(.t-card__background) { position: relative; z-index: 1; }
+.featured-events .t-card::before { z-index: 2; }
+.featured-events .t-card__background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #101012;
+}
+.featured-events .t-card__background img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.65;
+  transition: transform 500ms ease;
+}
+.featured-events .t-card__background::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 78% 18%, transparent 12%, rgba(0, 0, 0, 0.45) 100%),
+    linear-gradient(180deg, rgba(10, 10, 13, 0.15), rgba(10, 10, 13, 0.88)),
+    linear-gradient(90deg, rgba(10, 10, 13, 0.88), rgba(10, 10, 13, 0.48) 65%, rgba(10, 10, 13, 0.65));
+}
+.featured-events .t-card__background::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.65;
+  background:
+    radial-gradient(ellipse at 95% 5%, var(--cat-soft, rgba(232, 173, 98, 0.16)), transparent 58%),
+    linear-gradient(125deg, transparent 38%, rgba(255, 255, 255, 0.045) 49%, transparent 60%),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, 0.12) 3px 4px),
+    radial-gradient(rgba(255, 255, 255, 0.09) 0.6px, transparent 0.9px);
+  background-size: auto, auto, auto, 5px 5px;
+}
+.featured-events .t-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 0 40px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+}
+.featured-events .t-card__title { text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); }
+.featured-events .t-card:hover .t-card__background img { transform: scale(1.025); }
+.featured-events .t-card__meta dt, .featured-events .t-card__format { color: #b9b9c1; }
+.featured-events .t-card__meta dd { color: #f0f0f3; }
+.featured-events .fav-btn { background: rgba(12, 12, 15, 0.65); }
+/* Deprecated: retained banner styles; featured events now use t-card__background. */
+.featured-events .t-card__artwork {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  height: 230px;
+  margin: -26px -26px 22px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: radial-gradient(ellipse at center, var(--cat-soft), #151518);
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+}
+.featured-events .t-card__artwork::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, 0.85)); pointer-events: none; }
+.featured-events .t-card__artwork img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 300ms ease; }
+.featured-events .t-card__artwork:hover img { transform: scale(1.035); }
+.featured-events .t-card__artwork-caption { position: absolute; z-index: 1; bottom: 20px; left: 26px; right: 26px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-family: var(--font-display); font-size: 22px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.featured-events .t-card__artwork-caption > span { font-size: 11px; letter-spacing: 0.1em; }
+.featured-events .t-card__top { margin-bottom: 8px; }
+.featured-events .fav-btn { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; }
+.featured-events .t-card__game { font-size: 12px; }
+.featured-events .t-card__format { font-size: 10px; }
+.featured-events .t-card__title { max-width: 100%; margin-top: 14px; font-size: clamp(28px, 2.8vw, 40px); line-height: 1.08; overflow-wrap: anywhere; }
+.featured-events .t-card__meta { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding-block: 22px; margin-top: 22px; }
+.featured-events .t-card__meta > div:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+.featured-events .t-card__meta dt { font-size: 10px; margin-bottom: 7px; }
+.featured-events .t-card__meta dd { font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+.featured-events .t-card__money { margin-top: auto; padding-block: 20px; gap: 16px; flex-wrap: wrap; }
+.featured-events .t-card__prize strong { font-size: 24px; }
+.featured-events .t-card__action { min-height: 50px; padding: 14px 18px; margin-top: 0; border: 1px solid var(--cat, var(--accent)); border-radius: 6px; background: var(--cat-soft); color: var(--cat, var(--accent)); font-size: 13px; }
+.featured-events .t-card__action:hover { background: var(--cat, var(--accent)); color: #111; }
+.featured-events__notice { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 24px; margin-bottom: 20px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); }
+.featured-events--single .tournament-grid { grid-template-columns: 1fr; }
+@media (min-width: 900px) {
+  .featured-events--single .t-card { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 48px; padding: 32px; }
+  .featured-events--single .t-card__artwork { grid-column: 1 / -1; grid-row: 1; height: 280px; margin: -32px -32px 24px; }
+  .featured-events--single .t-card__top { grid-column: 1 / -1; grid-row: 1; }
+  .featured-events--single .t-card__game { grid-column: 1; grid-row: 2; align-self: start; }
+  .featured-events--single .t-card__title { grid-column: 1; grid-row: 3; align-self: start; font-size: clamp(36px, 4vw, 54px); }
+  .featured-events--single .t-card__meta { grid-column: 2; grid-row: 2 / 5; margin-top: 14px; padding: 0 0 0 28px; border: 0; border-left: 1px solid var(--line); align-content: start; }
+  .featured-events--single .t-card__winner { grid-column: 1; grid-row: 4; }
+  .featured-events--single .t-card__money { grid-column: 1; grid-row: 5; margin-top: 24px; }
+  .featured-events--single .t-card__action { grid-column: 2; grid-row: 5; align-self: center; margin-top: 24px; }
+}
+@media (max-width: 699px) {
+  .featured-events .tournament-grid { grid-template-columns: 1fr; }
+  .featured-events .t-card { padding: 20px; }
+  .featured-events .t-card__artwork { margin: -20px -20px 18px; height: 200px; }
+  .featured-events .t-card__artwork-caption { left: 20px; right: 20px; }
+  .featured-events__filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .featured-events__filters button { justify-content: space-between; padding-inline: 12px; }
+  .featured-events .section-head { align-items: flex-start; flex-direction: column; gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .featured-events .t-card__background img { transition: none; }
+  .featured-events .t-card:hover .t-card__background img { transform: none; }
+  .featured-events .t-card { transition: none; }
+  .featured-events .t-card:hover { transform: none; }
+  .featured-events .t-card__artwork img { transition: none; }
+  .featured-events .t-card__artwork:hover img { transform: none; }
+}

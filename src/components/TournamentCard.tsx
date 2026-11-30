@@ -1,5 +1,6 @@
 ﻿import type { Tournament } from '../types'
 import { gameBySlug } from '../data/games'
+import { gameArtwork } from '../data/gameArtwork'
 import { formatCurrency, formatDateTime, formatNumber, formatPrizePool } from '../lib/format'
 import { StatusBadge } from './ui/StatusBadge'
 import { LinkedText } from './ui/LinkedText'
@@ -7,16 +8,18 @@ import { tournamentAction } from '../lib/events'
 import { useApp } from '../context/AppContext'
 
 interface TournamentCardProps {
+  showArtwork?: boolean
   tournament: Tournament
   onOpen: (tournament: Tournament) => void
   onResults: (resultId: string) => void
 }
 
-export function TournamentCard({ tournament, onOpen, onResults }: TournamentCardProps) {
+export function TournamentCard({ tournament, onOpen, onResults, showArtwork = false }: TournamentCardProps) {
   const game = gameBySlug(tournament.game)
   const { isFavorite, toggleFavorite, results } = useApp()
   const result = results.find((entry) => entry.tournamentId === tournament.id)
   const saved = isFavorite(tournament.id)
+  const artwork = gameArtwork[tournament.game]
 
   if (!game) return null
 
@@ -33,6 +36,13 @@ export function TournamentCard({ tournament, onOpen, onResults }: TournamentCard
 
   return (
     <article className={`t-card game--${tournament.game}`}>
+      {showArtwork && artwork && (
+        <div className="t-card__background" aria-hidden="true">
+          <img src={`${import.meta.env.BASE_URL}images/categories/backgrounds/${artwork.src}`}
+            alt="" loading="lazy" style={{ objectPosition: artwork.position }}
+            onError={(event) => { event.currentTarget.style.visibility = 'hidden' }} />
+        </div>
+      )}
       <div className="t-card__top">
         <StatusBadge status={tournament.status} />
         <button

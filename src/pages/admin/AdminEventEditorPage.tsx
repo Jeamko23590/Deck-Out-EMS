@@ -314,7 +314,7 @@ export function AdminEventEditorPage() {
               />
               <span>
                 <strong>Feature on the home page</strong>
-                <em>Only public events appear in the featured carousel.</em>
+                <em>Save changes to show this public event in Featured tournaments below the home banner. Draft and cancelled events stay hidden.</em>
               </span>
             </label>
           </section>
