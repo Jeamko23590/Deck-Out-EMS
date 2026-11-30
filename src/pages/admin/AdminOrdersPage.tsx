@@ -40,7 +40,7 @@ export function AdminOrdersPage() {
   }, [revision])
 
   const review = async (action: OrderAction) => {
-    if (!selected || reviewing.current) return
+    if (!selected || reviewing.current || loading || loadError) return
     if (['rejected', 'refunded', 'cancelled'].includes(action) && note.trim().length < 4) {
       setError('Enter a review note of at least 4 characters.'); return
     }
@@ -120,7 +120,7 @@ export function AdminOrdersPage() {
           <option value="all">All orders</option>
         </select>
       </label>
-      <button type="button" className="btn btn--ghost btn--small" disabled={loading || busy} onClick={() => setRevision((value) => value + 1)}>Refresh orders</button>
+      <button type="button" className="btn btn--ghost btn--small" disabled={loading || busy} onClick={() => { setLoading(true); setRevision((value) => value + 1) }}>Refresh orders</button>
       {!loading && !loadError && <span className="admin-toolbar__count">{rows.length} {rows.length === 1 ? 'record' : 'records'}</span>}
     </div>
 
@@ -148,6 +148,8 @@ export function AdminOrdersPage() {
     </section>
     <Modal open={Boolean(selected)} onClose={() => { if (!busy) setSelectedId(null) }} title={selected?.name ?? 'Order'} eyebrow="Shop order review" size="wide">
       {selected && <div className="payment-review">
+        {loading && <p role="status">Refreshing orders...</p>}
+        {loadError && <p className="form-error" role="alert">{loadError}</p>}
         <div className="payment-review__top">
           <div><span className="payment-review__label">Order reference</span><strong>{selected.reference}</strong></div>
           <span className={`admin-pill admin-pill--${selected.paymentStatus}`}>{paymentStatusLabel[selected.paymentStatus]}</span>
@@ -171,17 +173,17 @@ export function AdminOrdersPage() {
           </div>)}
         </div>
         {['pending', 'ready'].includes(selected.status) && <div className="payment-review__actions">
-          <label className="field"><span className="field__label">Review note</span><textarea rows={3} maxLength={2000} disabled={busy} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Required for rejection, cancellation or refund." /></label>
+          <label className="field"><span className="field__label">Review note</span><textarea rows={3} maxLength={2000} disabled={busy || loading || Boolean(loadError)} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Required for rejection, cancellation or refund." /></label>
           <p>{selected.status === 'pending' ? 'Verify only after confirming the payment was received. Verification allocates stock and marks the order ready for pickup. If a received transfer must be returned before verification, record the refund after returning it.' : 'Mark collected only after handover. Record a refund only after returning the payment; this restores stock for this uncollected order.'}</p>
           <div className="modal-actions">
             {selected.status === 'pending' ? <>
-              <button type="button" className="btn btn--primary" disabled={busy} onClick={() => review('verified')}>Verify payment</button>
-              <button type="button" className="btn btn--danger" disabled={busy} onClick={() => review('rejected')}>Reject payment</button>
-              <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => review('cancelled')}>Cancel order</button>
-              <button type="button" className="btn btn--danger" disabled={busy} onClick={() => review('refunded')}>Record refund</button>
+              <button type="button" className="btn btn--primary" disabled={busy || loading || Boolean(loadError)} onClick={() => review('verified')}>Verify payment</button>
+              <button type="button" className="btn btn--danger" disabled={busy || loading || Boolean(loadError)} onClick={() => review('rejected')}>Reject payment</button>
+              <button type="button" className="btn btn--ghost" disabled={busy || loading || Boolean(loadError)} onClick={() => review('cancelled')}>Cancel order</button>
+              <button type="button" className="btn btn--danger" disabled={busy || loading || Boolean(loadError)} onClick={() => review('refunded')}>Record refund</button>
             </> : <>
-              <button type="button" className="btn btn--primary" disabled={busy} onClick={() => review('collected')}>Mark collected</button>
-              <button type="button" className="btn btn--danger" disabled={busy} onClick={() => review('refunded')}>Record refund</button>
+              <button type="button" className="btn btn--primary" disabled={busy || loading || Boolean(loadError)} onClick={() => review('collected')}>Mark collected</button>
+              <button type="button" className="btn btn--danger" disabled={busy || loading || Boolean(loadError)} onClick={() => review('refunded')}>Record refund</button>
             </>}
           </div>
         </div>}

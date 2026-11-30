@@ -1,5 +1,5 @@
 import { PaymentProofReview } from '../../components/PaymentProof'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Modal } from '../../components/ui/Modal'
 import { useApp } from '../../context/AppContext'
@@ -23,7 +23,7 @@ const paymentFilters: Array<PaymentStatus | 'all'> = [
 
 export function AdminPaymentsPage() {
   usePageTitle('Event Payments')
-  const { registrations, tournaments, reviewPayment, setRegistrationStatus } = useApp()
+  const { registrations, tournaments, reviewPayment, setRegistrationStatus, refreshEventPayments } = useApp()
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const rawStatus = params.get('status')
@@ -36,6 +36,24 @@ export function AdminPaymentsPage() {
   const [note, setNote] = useState('')
   const [actionError, setActionError] = useState('')
   const [actionFeedback, setActionFeedback] = useState('')
+
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [revision, setRevision] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const reviewing = useRef(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setLoadError('')
+    refreshEventPayments(controller.signal)
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setLoadError(cause instanceof Error ? cause.message : 'Unable to load event payments.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [revision, refreshEventPayments])
 
   const selected = registrations.find((registration) => registration.id === selectedId)
   const selectedEvent = selected
@@ -59,6 +77,7 @@ export function AdminPaymentsPage() {
   }
 
   const closeReview = () => {
+    if (reviewing.current) return
     const next = new URLSearchParams(params)
     next.delete('registration')
     setParams(next, { replace: true })
@@ -100,30 +119,42 @@ export function AdminPaymentsPage() {
   ).length
 
   const applyPaymentAction = async (nextStatus: PaymentStatus) => {
-    if (!selected) return
+    if (!selected || reviewing.current || loading || loadError) return
     if ((nextStatus === 'rejected' || nextStatus === 'refunded') && note.trim().length < 4) {
       setActionError('Add a short review note before rejecting or refunding.')
       return
     }
+    reviewing.current = true
+    setBusy(true)
+    setActionError('')
+    setActionFeedback('')
     const result = await reviewPayment(selected.id, nextStatus, note)
+    reviewing.current = false
+    setBusy(false)
     if (!result.ok) {
       setActionError(result.error ?? 'Unable to update payment.')
       return
     }
     setActionError('')
-    setActionFeedback(`Payment marked ${paymentStatusLabel[nextStatus].toLowerCase()}.`)
+    setActionFeedback(`Payment marked ${paymentStatusLabel[nextStatus].toLowerCase()}. ${result.warning ?? ''}`.trim())
     setNote('')
   }
 
   const applySeatAction = async (nextStatus: 'confirmed' | 'waitlisted' | 'cancelled') => {
-    if (!selected) return
+    if (!selected || reviewing.current || loading || loadError) return
+    reviewing.current = true
+    setBusy(true)
+    setActionError('')
+    setActionFeedback('')
     const result = await setRegistrationStatus(selected.id, nextStatus)
+    reviewing.current = false
+    setBusy(false)
     if (!result.ok) {
       setActionError(result.error ?? 'Unable to update seat.')
       return
     }
     setActionError('')
-    setActionFeedback(`Seat updated to ${nextStatus}.`)
+    setActionFeedback(`Seat updated to ${nextStatus}. ${result.warning ?? ''}`.trim())
   }
 
   return (
@@ -136,29 +167,29 @@ export function AdminPaymentsPage() {
         </div>
         <span className="admin-page__head-stat">
           <em>Pending review</em>
-          <strong>{String(pendingCount).padStart(2, '0')}</strong>
+          <strong>{loading || loadError ? '—' : String(pendingCount).padStart(2, '0')}</strong>
         </span>
       </header>
 
       <section className="admin-stats admin-stats--compact">
         <article className="admin-stat admin-stat--alert">
           <span className="admin-stat__label">Pending</span>
-          <strong>{String(pendingCount).padStart(2, '0')}</strong>
+          <strong>{loading || loadError ? '—' : String(pendingCount).padStart(2, '0')}</strong>
           <span className="admin-stat__meta">Needs a reference check</span>
         </article>
         <article className="admin-stat">
           <span className="admin-stat__label">Verified total</span>
-          <strong>{formatCurrency(verifiedTotal)}</strong>
+          <strong>{loading || loadError ? '—' : formatCurrency(verifiedTotal)}</strong>
           <span className="admin-stat__meta">Verified entry fees</span>
         </article>
         <article className="admin-stat">
           <span className="admin-stat__label">Rejected</span>
-          <strong>{String(rejectedCount).padStart(2, '0')}</strong>
+          <strong>{loading || loadError ? '—' : String(rejectedCount).padStart(2, '0')}</strong>
           <span className="admin-stat__meta">Reference could not be matched</span>
         </article>
         <article className="admin-stat">
           <span className="admin-stat__label">All records</span>
-          <strong>{String(registrations.length).padStart(2, '0')}</strong>
+          <strong>{loading || loadError ? '—' : String(registrations.length).padStart(2, '0')}</strong>
           <span className="admin-stat__meta">Registrations</span>
         </article>
       </section>
@@ -190,13 +221,16 @@ export function AdminPaymentsPage() {
             ))}
           </select>
         </label>
-        <span className="admin-toolbar__count">
+        <button type="button" className="btn btn--ghost btn--small" disabled={loading || busy} onClick={() => { setLoading(true); setRevision((value) => value + 1) }}>Refresh event payments</button>
+        {!loading && !loadError && <span className="admin-toolbar__count">
           {rows.length} {rows.length === 1 ? 'record' : 'records'}
-        </span>
+        </span>}
       </div>
 
-      <section className="admin-panel">
-        {rows.length === 0 ? (
+      <section className="admin-panel" aria-busy={loading}>
+        {loadError ? <div className="admin-empty"><p className="form-error" role="alert">{loadError}</p></div>
+          : loading ? <div className="admin-empty" role="status">Loading event payments...</div>
+          : rows.length === 0 ? (
           <div className="admin-empty">
             <strong>No payment records match.</strong>
             <span>Try a different status or clear the search.</span>
@@ -282,6 +316,11 @@ export function AdminPaymentsPage() {
       >
         {selected && (
           <div className="payment-review">
+            {loading && <p role="status">Refreshing event payments...</p>}
+            {loadError && <p className="form-error" role="alert">{loadError}</p>}
+            {busy && <p role="status">Saving review...</p>}
+            {actionError && <p className="form-error" role="alert">{actionError}</p>}
+            {actionFeedback && <p className="admin-feedback" role="status">{actionFeedback}</p>}
             <div className="payment-review__top">
               <div>
                 <span className="payment-review__label">Reference</span>
@@ -368,6 +407,7 @@ export function AdminPaymentsPage() {
                     <span className="field__label">Review note</span>
                     <textarea
                       rows={3}
+                      disabled={busy || loading || Boolean(loadError)}
                       value={note}
                       onChange={(event) => {
                         setNote(event.target.value)
@@ -376,20 +416,11 @@ export function AdminPaymentsPage() {
                       placeholder="Matched GCash reference and amount."
                     />
                   </label>
-                  {actionError && (
-                    <p className="form-error" role="alert">
-                      {actionError}
-                    </p>
-                  )}
-                  {actionFeedback && (
-                    <p className="admin-feedback" role="status">
-                      {actionFeedback}
-                    </p>
-                  )}
                   <div className="modal-actions">
                     <button
                       type="button"
                       className="btn btn--ghost"
+                      disabled={busy || loading || Boolean(loadError)}
                       onClick={() => applyPaymentAction('rejected')}
                     >
                       Reject payment
@@ -397,6 +428,7 @@ export function AdminPaymentsPage() {
                     <button
                       type="button"
                       className="btn btn--primary"
+                      disabled={busy || loading || Boolean(loadError)}
                       onClick={() => applyPaymentAction('verified')}
                     >
                       Verify & confirm seat
@@ -411,20 +443,11 @@ export function AdminPaymentsPage() {
                     <span>Verified by {selected.payment.reviewedBy}</span>
                     <strong>{formatDateTime(selected.payment.reviewedAt ?? selected.payment.submittedAt)}</strong>
                   </div>
-                  {actionError && (
-                    <p className="form-error" role="alert">
-                      {actionError}
-                    </p>
-                  )}
-                  {actionFeedback && (
-                    <p className="admin-feedback" role="status">
-                      {actionFeedback}
-                    </p>
-                  )}
                   <div className="payment-review__seat-actions">
                     <button
                       type="button"
                       className="btn btn--ghost btn--small"
+                      disabled={busy || loading || Boolean(loadError)}
                       onClick={() => applySeatAction('waitlisted')}
                     >
                       Move to waitlist
@@ -432,6 +455,7 @@ export function AdminPaymentsPage() {
                     <button
                       type="button"
                       className="btn btn--ghost btn--small"
+                      disabled={busy || loading || Boolean(loadError)}
                       onClick={() => applySeatAction('cancelled')}
                     >
                       Cancel seat
@@ -439,6 +463,7 @@ export function AdminPaymentsPage() {
                     <button
                       type="button"
                       className="btn btn--ghost btn--small"
+                      disabled={busy || loading || Boolean(loadError)}
                       onClick={() => applySeatAction('confirmed')}
                     >
                       Confirm seat
@@ -448,6 +473,7 @@ export function AdminPaymentsPage() {
                     <span className="field__label">Refund note</span>
                     <textarea
                       rows={2}
+                      disabled={busy || loading || Boolean(loadError)}
                       value={note}
                       onChange={(event) => {
                         setNote(event.target.value)
@@ -459,6 +485,7 @@ export function AdminPaymentsPage() {
                   <button
                     type="button"
                     className="btn btn--danger"
+                    disabled={busy || loading || Boolean(loadError)}
                     onClick={() => applyPaymentAction('refunded')}
                   >
                     Record refund
@@ -475,7 +502,7 @@ export function AdminPaymentsPage() {
             </div>
 
             <div className="modal-actions">
-              <button type="button" className="btn btn--ghost" onClick={closeReview}>
+              <button type="button" className="btn btn--ghost" disabled={busy} onClick={closeReview}>
                 Close
               </button>
             </div>

@@ -46,6 +46,7 @@ export interface RegistrationInput {
 export interface ActionResult {
   ok: boolean
   error?: string
+  warning?: string
   registration?: Registration
 }
 
@@ -69,6 +70,7 @@ interface AppContextValue {
   unpublishTournament: (id: string) => Promise<ActionResult>
   deleteTournament: (id: string) => Promise<ActionResult>
   reviewPayment: (registrationId: string, status: PaymentStatus, note: string) => Promise<ActionResult>
+  refreshEventPayments: (signal?: AbortSignal) => Promise<void>
   setRegistrationStatus: (
     registrationId: string,
     status: RegistrationStatus,
@@ -215,15 +217,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
     catch (error) { return { ok: false, error: error instanceof Error ? error.message : 'Unable to delete event.' } }
   }, [reloadAdmin])
 
+  const refreshEventPayments = useCallback(async (signal?: AbortSignal) => {
+    const [registrations, tournaments] = await Promise.all([
+      emsApi.registrations.listAdmin(), emsApi.tournaments.listAdmin(),
+    ])
+    if (!signal?.aborted) commit({ ...storeRef.current, registrations, tournaments })
+  }, [commit])
+
+  const acceptRegistrationReview = useCallback(async (registration: Registration): Promise<ActionResult> => {
+    const current = storeRef.current
+    commit({ ...current, registrations: current.registrations.some((item) => item.id === registration.id)
+      ? current.registrations.map((item) => item.id === registration.id ? registration : item)
+      : [registration, ...current.registrations] })
+    // Seat changes affect event capacity. A failed follow-up read is not a failed save.
+    try {
+      const tournaments = await emsApi.tournaments.listAdmin()
+      commit({ ...storeRef.current, tournaments })
+      return { ok: true, registration }
+    } catch {
+      return { ok: true, registration, warning: 'Saved, but event details could not be refreshed. Refresh event payments to retry.' }
+    }
+  }, [commit])
+
   const reviewPayment = useCallback(async (registrationId: string, status: PaymentStatus, note: string): Promise<ActionResult> => {
-    try { await emsApi.registrations.reviewPayment(registrationId, status, note); await reloadAdmin(); return { ok: true } }
+    try {
+      const { registration } = await emsApi.registrations.reviewPayment(registrationId, status, note)
+      return await acceptRegistrationReview(registration)
+    }
     catch (error) { return { ok: false, error: error instanceof Error ? error.message : 'Unable to review payment.' } }
-  }, [reloadAdmin])
+  }, [acceptRegistrationReview])
 
   const setRegistrationStatus = useCallback(async (registrationId: string, status: RegistrationStatus): Promise<ActionResult> => {
-    try { await emsApi.registrations.setStatus(registrationId, status); await reloadAdmin(); return { ok: true } }
+    try {
+      const { registration } = await emsApi.registrations.setStatus(registrationId, status)
+      return await acceptRegistrationReview(registration)
+    }
     catch (error) { return { ok: false, error: error instanceof Error ? error.message : 'Unable to update registration.' } }
-  }, [reloadAdmin])
+  }, [acceptRegistrationReview])
 
   const addMerchandise = useCallback(async (item: Omit<Merchandise, 'id' | 'createdAt'>): Promise<string> => {
     const { product } = await emsApi.products.create(item)
@@ -303,6 +333,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       unpublishTournament,
       deleteTournament,
       reviewPayment,
+      refreshEventPayments,
       setRegistrationStatus,
       addMerchandise,
       updateMerchandise,
@@ -327,6 +358,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       unpublishTournament,
       deleteTournament,
       reviewPayment,
+      refreshEventPayments,
       setRegistrationStatus,
       addMerchandise,
       updateMerchandise,
