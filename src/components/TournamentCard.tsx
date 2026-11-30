@@ -74,7 +74,7 @@ export function TournamentCard({ tournament, onOpen, onResults }: TournamentCard
           <dd>{tournament.location}</dd>
         </div>
         <div>
-          <dt>Field</dt>
+          <dt>Player</dt>
           <dd>
             {formatNumber(tournament.entrants)} / {formatNumber(tournament.capacity)}
           </dd>
