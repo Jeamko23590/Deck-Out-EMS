@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { formatCurrency } from '../lib/format'
@@ -22,9 +23,10 @@ const sortOptions: Array<{ value: ShopSort; label: string }> = [
 
 export function MerchandisePage() {
   usePageTitle('Merchandise')
+  const [searchParams, setSearchParams] = useSearchParams()
   const { merchandise, singles } = useApp()
   const [selectedProduct, setSelectedProduct] = useState<Merchandise | null>(null)
-  const [section, setSection] = useState<'merch' | 'singles'>('merch')
+  const [section, setSection] = useState<'merch' | 'singles'>(() => searchParams.get('section') === 'singles' ? 'singles' : 'merch')
   const [category, setCategory] = useState('All items')
   const [query, setQuery] = useState('')
   const [cart, setCart] = useState<OrderItem[]>([])
@@ -51,6 +53,23 @@ export function MerchandisePage() {
   const [sort, setSort] = useState<ShopSort>('date-desc')
   const publishedMerchandise = merchandise.filter((item) => item.published)
   const publishedSingles = singles.filter((item) => item.published)
+  useEffect(() => {
+    const requestedSection = searchParams.get('section') === 'singles' ? 'singles' : 'merch'
+    const productId = searchParams.get('product')
+    setSection(requestedSection)
+    if (!productId) return
+    const catalog = requestedSection === 'singles' ? publishedSingles : publishedMerchandise
+    const requestedProduct = catalog.find((item) => item.id === productId)
+    if (requestedProduct) setSelectedProduct(requestedProduct)
+  }, [searchParams, merchandise, singles])
+
+  const closeProductDetails = () => {
+    setSelectedProduct(null)
+    if (!searchParams.has('product')) return
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.delete('product')
+    setSearchParams(nextParams, { replace: true })
+  }
   const published = section === 'singles' ? publishedSingles : publishedMerchandise
   const sectionItems = published
   const categories = ['All items', ...new Set(sectionItems.map((item) => section === 'singles' ? item.game : item.category).filter((value): value is string => Boolean(value)))]
@@ -171,7 +190,7 @@ export function MerchandisePage() {
           <p className="merch-note">Orders are for cafe pickup. Payments and stock are confirmed by staff before collection.</p>
         </div>
       </section>
-      <Modal open={Boolean(selectedProduct)} onClose={() => setSelectedProduct(null)} title={selectedProduct?.name ?? 'Product photos'} eyebrow="Product details" size="wide">
+      <Modal open={Boolean(selectedProduct)} onClose={closeProductDetails} title={selectedProduct?.name ?? 'Product photos'} eyebrow="Product details" size="wide">
         {selectedProduct && <ProductGallery key={`${selectedProduct.section}-${selectedProduct.id}`} item={selectedProduct} onAdd={() => { addToCart(selectedProduct); setSelectedProduct(null) }} />}
       </Modal>
       <Modal open={checkoutOpen} onClose={() => { if (!checkoutBusy) setCheckoutOpen(false) }} title={receipt ? 'Order submitted' : 'Your order'} eyebrow="Cafe pickup" size="wide">

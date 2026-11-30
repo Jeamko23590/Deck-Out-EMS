@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LandingHero } from '../components/LandingHero'
+import { FeaturedProductsCarousel } from '../components/FeaturedProductsCarousel'
 import { GameCategorySection } from '../components/GameCategorySection'
 import { TournamentCollection } from '../components/TournamentCollection'
 import { ResultsGrid } from '../components/ResultsGrid'
@@ -39,6 +40,7 @@ export function HomePage() {
   return (
     <>
       <LandingHero />
+      <FeaturedProductsCarousel />
 
       <GameCategorySection />
 
