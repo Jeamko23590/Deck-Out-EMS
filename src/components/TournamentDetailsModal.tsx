@@ -6,6 +6,7 @@ import { formatCurrency, formatDate, formatDateTime, formatNumber, statusLabel }
 import { isRegistrationOpen, registrationStatusMessage } from '../lib/events'
 import { Modal } from './ui/Modal'
 import { StatusBadge } from './ui/StatusBadge'
+import { LinkedText } from './ui/LinkedText'
 import { RegistrationForm } from './RegistrationForm'
 import { useApp } from '../context/AppContext'
 import { ApprovedPlayers } from './ApprovedPlayers'
@@ -42,7 +43,7 @@ export function TournamentDetailsModal({ tournament, onClose, onResults }: Props
             <span>{tournament.format}</span>
           </div>
 
-          <p className="details__description">{tournament.description}</p>
+          <p className="details__description"><LinkedText text={tournament.description} /></p>
 
           <dl className="details__grid">
             <div>
@@ -51,7 +52,7 @@ export function TournamentDetailsModal({ tournament, onClose, onResults }: Props
             </div>
             <div>
               <dt>Location</dt>
-              <dd>{tournament.location}</dd>
+              <dd><LinkedText text={tournament.location} /></dd>
             </div>
             <div>
               <dt>Player</dt>

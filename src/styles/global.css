@@ -2399,6 +2399,12 @@ ul {
   color: var(--muted);
 }
 
+.event-text-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
 .details__description {
   max-width: 680px;
   margin-top: 16px;

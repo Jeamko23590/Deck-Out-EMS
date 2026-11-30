@@ -2,6 +2,7 @@
 import { gameBySlug } from '../data/games'
 import { formatCurrency, formatDateTime, formatNumber } from '../lib/format'
 import { StatusBadge } from './ui/StatusBadge'
+import { LinkedText } from './ui/LinkedText'
 import { tournamentAction } from '../lib/events'
 import { useApp } from '../context/AppContext'
 
@@ -71,7 +72,7 @@ export function TournamentCard({ tournament, onOpen, onResults }: TournamentCard
         </div>
         <div>
           <dt>Location</dt>
-          <dd>{tournament.location}</dd>
+          <dd><LinkedText text={tournament.location} /></dd>
         </div>
         <div>
           <dt>Player</dt>
