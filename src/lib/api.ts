@@ -1,8 +1,11 @@
 import type { ApprovedPlayer, EloHistoryEntry, LeaderboardEntry, Merchandise, PaymentMethod, PaymentStatus, Registration, Tournament, TournamentResult } from '../types'
 import type { CreateOrderInput, OrderAction, OrderReceipt, ShopOrder } from './shopOrders'
+import { clearPublicDataCache, readPublicData } from './publicDataCache'
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '')
 const TOKEN_KEY = 'deckout-ems-token-v1'
+const PUBLIC_CACHED_PATHS = new Set(['/tournaments', '/products', '/singles', '/results', '/leaderboard'])
+let cacheToken: string | null = null
 
 interface ApiEnvelope<T> {
   success: boolean
@@ -43,6 +46,21 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = window.sessionStorage.getItem(TOKEN_KEY)
+  if (token !== cacheToken) {
+    clearPublicDataCache()
+    cacheToken = token
+  }
+  const method = (init.method || 'GET').toUpperCase()
+  if (method === 'GET' && PUBLIC_CACHED_PATHS.has(path)) {
+    return readPublicData(path, () => fetchRequest<T>(path, init, token))
+  }
+  const data = await fetchRequest<T>(path, init, token)
+  // Writes can affect multiple home sections (e.g. results also change rankings).
+  if (method !== 'GET' && method !== 'HEAD') clearPublicDataCache()
+  return data
+}
+
+async function fetchRequest<T>(path: string, init: RequestInit, token: string | null): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
