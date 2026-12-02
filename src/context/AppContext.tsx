@@ -21,6 +21,7 @@ import type {
 } from '../types'
 import { isRegistrationOpen } from '../lib/events'
 import { authTokenKey, emsApi } from '../lib/api'
+import { clearMerchandiseReportCache } from '../lib/merchandiseReportCache'
 import { useScheduledTournaments } from '../hooks/useScheduledTournaments'
 
 interface AppStore {
@@ -316,6 +317,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [reloadAdmin])
 
   const logout = useCallback(() => {
+    clearMerchandiseReportCache()
     setIsAdmin(false)
     setEmsRole(null)
     try {

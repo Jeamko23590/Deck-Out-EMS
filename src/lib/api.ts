@@ -1,6 +1,7 @@
 import type { ApprovedPlayer, EloHistoryEntry, LeaderboardEntry, Merchandise, PaymentMethod, PaymentStatus, Registration, Tournament, TournamentResult } from '../types'
 import type { CreateOrderInput, OrderAction, OrderReceipt, ShopOrder } from './shopOrders'
 import { clearPublicDataCache, readPublicData } from './publicDataCache'
+import { clearMerchandiseReportCache, readMerchandiseReport } from './merchandiseReportCache'
 
 const configuredApiBase = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '')
 const API_BASE = /\/api$/i.test(configuredApiBase) ? configuredApiBase : `${configuredApiBase}/api`
@@ -34,10 +35,11 @@ export interface AdminReportStats {
 }
 
 export interface MerchandiseReport {
+  paymentMethods?: { payment_method: string; order_count: number; total_sales: number }[]
   summary: { totalSales: number; totalOrders: number; averageOrderValue: number; itemsSold: number; totalRevenue: number }
   items: { item_name: string; quantity_sold: number; total_sales: number }[]
   topProducts: { item_name: string; quantity_sold: number; total_sales: number }[]
-  recentOrders: { order_number: string; customer_name: string; created_at: string; approved_by: string | null; payment_method: string; total_payment_made: number }[]
+  recentOrders: { order_number: string; customer_name: string; created_at: string; approved_by: string | null; payment_method: string; total_payment_made: number; items?: ShopOrder['items'] | null; status?: ShopOrder['status'] | null; payment_reference?: string | null; note?: string | null; history?: ShopOrder['history'] | null }[]
   categories: { category: string; total_sales: number }[]
 }
 
@@ -57,15 +59,22 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = window.sessionStorage.getItem(TOKEN_KEY)
   if (token !== cacheToken) {
     clearPublicDataCache()
+    clearMerchandiseReportCache()
     cacheToken = token
   }
   const method = (init.method || 'GET').toUpperCase()
   if (method === 'GET' && PUBLIC_CACHED_PATHS.has(path)) {
     return readPublicData(path, () => fetchRequest<T>(path, init, token))
   }
+  if (method === 'GET' && token && path.startsWith('/admin/reports/merchandise?')) {
+    return readMerchandiseReport(path, () => fetchRequest<MerchandiseReport>(path, init, token)) as Promise<T>
+  }
   const data = await fetchRequest<T>(path, init, token)
   // Writes can affect multiple home sections (e.g. results also change rankings).
-  if (method !== 'GET' && method !== 'HEAD') clearPublicDataCache()
+  if (method !== 'GET' && method !== 'HEAD') {
+    clearPublicDataCache()
+    clearMerchandiseReportCache()
+  }
   return data
 }
 
