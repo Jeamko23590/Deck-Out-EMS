@@ -2,7 +2,8 @@ import type { ApprovedPlayer, EloHistoryEntry, LeaderboardEntry, Merchandise, Pa
 import type { CreateOrderInput, OrderAction, OrderReceipt, ShopOrder } from './shopOrders'
 import { clearPublicDataCache, readPublicData } from './publicDataCache'
 
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '')
+const configuredApiBase = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '')
+const API_BASE = /\/api$/i.test(configuredApiBase) ? configuredApiBase : `${configuredApiBase}/api`
 const TOKEN_KEY = 'deckout-ems-token-v1'
 const PUBLIC_CACHED_PATHS = new Set(['/tournaments', '/products', '/singles', '/results', '/leaderboard'])
 let cacheToken: string | null = null
@@ -30,6 +31,14 @@ export interface AdminReportStats {
   verifiedRevenue: number
   products: number
   singles: number
+}
+
+export interface MerchandiseReport {
+  summary: { totalSales: number; totalOrders: number; averageOrderValue: number; itemsSold: number; totalRevenue: number }
+  items: { item_name: string; quantity_sold: number; total_sales: number }[]
+  topProducts: { item_name: string; quantity_sold: number; total_sales: number }[]
+  recentOrders: { order_number: string; customer_name: string; created_at: string; approved_by: string | null; payment_method: string; total_payment_made: number }[]
+  categories: { category: string; total_sales: number }[]
 }
 
 export class ApiError extends Error {
@@ -169,6 +178,7 @@ export const emsApi = {
   admin: {
     stats: () => request<AdminReportStats>('/admin/stats'),
     payments: async () => (await request<{ payments: { status: string; count: number; total: number }[] }>('/admin/payments')).payments,
+    merchandiseReport: (from: string, to: string) => request<MerchandiseReport>(`/admin/reports/merchandise?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
     export: (type: string) => request<{ type: string; rows: Record<string, unknown>[]; count: number }>(`/admin/export/${encodeURIComponent(type)}`),
     listEmsUsers: async () => (await request<{ users: EmsAdminUser[] }>('/admin/ems-users')).users,
     createEmsUser: (value: { username: string; email: string; fullName: string; password: string; role: 'admin' | 'staff' }) => request<{ user: EmsAdminUser }>('/admin/ems-users', json('POST', value)),

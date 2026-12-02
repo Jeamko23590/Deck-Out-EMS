@@ -1807,3 +1807,29 @@
   .registration-date-filters__inputs { flex-direction: column; align-items: stretch; }
   .registration-date-filters__inputs .field { flex-basis: auto; }
 }
+
+.admin-report-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); margin: 4px 0 22px; }
+.admin-report-tabs button, .merchandise-report-quick-filters button { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text-soft); padding: 10px 14px; cursor: pointer; font: inherit; }
+.admin-report-tabs button { border-radius: 8px 8px 0 0; border-bottom: 0; }
+.admin-report-tabs button.is-active, .merchandise-report-quick-filters button.is-active { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.merchandise-report-filters { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+.merchandise-report-quick-filters, .merchandise-report-dates { display: flex; flex-wrap: wrap; gap: 8px; }
+.merchandise-report-dates .field { min-width: 170px; }
+.merchandise-report-dates input { color-scheme: dark; }
+.admin-report-ranking { list-style: none; margin: 0; padding: 0; }
+.admin-report-ranking li { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.admin-report-ranking li > span:nth-child(2) { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.admin-report-ranking small, .admin-report-ranking b { color: var(--muted); }
+.admin-report-ranking li strong { overflow-wrap: anywhere; }
+.admin-report-rank { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--accent); font-weight: 700; }
+.admin-report-categories { display: grid; gap: 18px; }
+.admin-report-category > div:first-child { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.admin-report-category span { color: var(--muted); }
+.admin-report-progress { height: 9px; overflow: hidden; border-radius: 99px; background: var(--line); }
+.admin-report-progress span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+@media (max-width: 760px) {
+  .merchandise-report-filters { align-items: stretch; flex-direction: column; }
+  .merchandise-report-quick-filters button { flex: 1 1 28%; }
+  .merchandise-report-dates { display: grid; grid-template-columns: 1fr 1fr; }
+  .merchandise-report-category > div:first-child { flex-direction: column; gap: 4px; }
+}
