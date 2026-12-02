@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { games, gameBySlug } from '../data/games'
 import { flagEmoji, formatPrizePool, formatDateTime } from '../lib/format'
 import { isPublicTournament } from '../lib/events'
-import { useApp } from '../context/AppContext'
+import { usePublicApp as useApp } from '../context/AppContext'
 
 const heroArtwork: Record<string, string> = {
   beyblade: '/images/categories/backgrounds/beyblade-x.webp',

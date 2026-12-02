@@ -5,7 +5,7 @@ import { TournamentCollection } from '../components/TournamentCollection'
 import { games } from '../data/games'
 import { matchesQuery, sortTournaments } from '../lib/format'
 import { isPublicTournament } from '../lib/events'
-import { useApp } from '../context/AppContext'
+import { usePublicApp as useApp } from '../context/AppContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 import type { PublicTournamentStatus, TournamentFormat } from '../types'
 

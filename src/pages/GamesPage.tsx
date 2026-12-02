@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { GameCategoryCard } from '../components/GameCategoryCard'
 import { games } from '../data/games'
 import { isPublicTournament } from '../lib/events'
-import { useApp } from '../context/AppContext'
+import { usePublicApp as useApp } from '../context/AppContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 
 export function GamesPage() {

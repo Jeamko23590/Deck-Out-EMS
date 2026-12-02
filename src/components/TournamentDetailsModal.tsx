@@ -8,7 +8,7 @@ import { Modal } from './ui/Modal'
 import { StatusBadge } from './ui/StatusBadge'
 import { LinkedText } from './ui/LinkedText'
 import { RegistrationForm } from './RegistrationForm'
-import { useApp } from '../context/AppContext'
+import { usePublicApp as useApp } from '../context/AppContext'
 import { ApprovedPlayers } from './ApprovedPlayers'
 
 interface Props {
@@ -17,10 +17,11 @@ interface Props {
   onResults: (resultId: string) => void
 }
 
-export function TournamentDetailsModal({ tournament, onClose, onResults }: Props) {
+export function TournamentDetailsModal({ tournament: selectedTournament, onClose, onResults }: Props) {
+  const { isFavorite, toggleFavorite, results, tournaments } = useApp()
+  const tournament = tournaments.find((event) => event.id === selectedTournament.id) ?? selectedTournament
   const game = gameBySlug(tournament.game)!
   const [mode, setMode] = useState<'overview' | 'register'>('overview')
-  const { isFavorite, toggleFavorite, results } = useApp()
   const result = results.find((entry) => entry.tournamentId === tournament.id)
   const saved = isFavorite(tournament.id)
 

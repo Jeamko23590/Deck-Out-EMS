@@ -13,6 +13,7 @@ import { isPublicTournament } from '../lib/events'
 import { emsApi } from '../lib/api'
 import { useApp } from '../context/AppContext'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useScheduledTournaments } from '../hooks/useScheduledTournaments'
 import type { PublicTournamentStatus, Tournament } from '../types'
 import '../styles/featured-events.css'
 
@@ -28,6 +29,7 @@ export function HomePage() {
   const [tab, setTab] = useState<'all' | PublicTournamentStatus>('all')
   const { tournaments, results, leaderboard } = useApp()
   const [homeEvents, setHomeEvents] = useState<Tournament[]>(tournaments)
+  const scheduledEvents = useScheduledTournaments(homeEvents)
   const [eventsLoading, setEventsLoading] = useState(true)
   const [eventsError, setEventsError] = useState('')
   const [refreshVersion, setRefreshVersion] = useState(0)
@@ -63,10 +65,10 @@ export function HomePage() {
     }
   }, [tournaments, refreshVersion])
 
-  const allFeatured = useMemo(() => sortTournaments(homeEvents.filter(
+  const allFeatured = useMemo(() => sortTournaments(scheduledEvents.filter(
       (event) =>
         isPublicTournament(event) && event.featured && event.status !== 'cancelled',
-    )), [homeEvents])
+    )), [scheduledEvents])
   const featured = tab === 'all' ? allFeatured : allFeatured.filter((event) => event.status === tab)
 
   const topPlayers = leaderboard.slice(0, 6)

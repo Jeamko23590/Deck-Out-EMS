@@ -1,5 +1,20 @@
 import type { PublicTournamentStatus, Tournament, TournamentStatus } from '../types'
 
+// Public schedule labels do not overwrite the staff-managed event lifecycle.
+export const scheduledTournament = (tournament: Tournament, now: number): Tournament => {
+  if (!tournament.published || !['upcoming', 'live'].includes(tournament.status)) return tournament
+  const start = Date.parse(tournament.start)
+  if (!Number.isFinite(start)) return tournament
+  // Without an explicit end, use the next midnight in Asia/Manila (UTC+8).
+  const day = 86_400_000
+  const offset = 8 * 60 * 60 * 1000
+  const fallbackEnd = (Math.floor((start + offset) / day) + 1) * day - offset
+  const explicitEnd = tournament.end ? Date.parse(tournament.end) : NaN
+  const end = Number.isFinite(explicitEnd) && explicitEnd > start ? explicitEnd : fallbackEnd
+  const status = now >= end ? 'ended' : now >= start ? 'live' : tournament.status
+  return status === tournament.status ? tournament : { ...tournament, status }
+}
+
 export const isPublicTournament = (tournament: Tournament): boolean =>
   tournament.published && tournament.status !== 'draft'
 

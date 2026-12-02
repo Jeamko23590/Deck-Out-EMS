@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Game } from '../types'
 import { isPublicTournament } from '../lib/events'
-import { useApp } from '../context/AppContext'
+import { usePublicApp as useApp } from '../context/AppContext'
 
 const categoryArtwork: Partial<Record<Game['slug'], { src: string; position: string }>> = {
   beyblade: { src: '/images/categories/backgrounds/beyblade-x.webp', position: '50% 48%' },

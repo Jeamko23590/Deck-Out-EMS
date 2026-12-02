@@ -21,6 +21,7 @@ import type {
 } from '../types'
 import { isRegistrationOpen } from '../lib/events'
 import { authTokenKey, emsApi } from '../lib/api'
+import { useScheduledTournaments } from '../hooks/useScheduledTournaments'
 
 interface AppStore {
   tournaments: Tournament[]
@@ -384,4 +385,10 @@ export function useApp(): AppContextValue {
   const context = useContext(AppContext)
   if (!context) throw new Error('useApp must be used inside AppProvider')
   return context
+}
+
+export function usePublicApp(): AppContextValue {
+  const context = useApp()
+  const tournaments = useScheduledTournaments(context.tournaments)
+  return { ...context, tournaments }
 }
