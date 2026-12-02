@@ -109,7 +109,7 @@ export function TournamentCard({ tournament, onOpen, onResults, showArtwork = fa
         </div>
         <div className="t-card__fee">
           <span>Entry</span>
-          <strong>{formatCurrency(tournament.entryFee)}</strong>
+          <strong>{formatCurrency(tournament.entryFeeOptions?.[0]?.amount ?? tournament.entryFee)}</strong>
         </div>
       </div>
 

@@ -130,6 +130,7 @@ export const emsApi = {
     changePassword: (currentPassword: string, newPassword: string) => request<unknown>('/auth/password', json('PUT', { currentPassword, newPassword })),
   },
   tournaments: {
+    get: async (id: string) => (await request<{ tournament: Tournament }>(`/tournaments/${encodeURIComponent(id)}`)).tournament,
     approvedPlayers: async (id: string) => (await request<{ players: ApprovedPlayer[] }>(`/tournaments/${encodeURIComponent(id)}/players`)).players,
     list: async () => (await request<{ tournaments: Tournament[] }>('/tournaments')).tournaments,
     listAdmin: async () => (await request<{ tournaments: Tournament[] }>('/tournaments/admin/all')).tournaments,
@@ -140,7 +141,7 @@ export const emsApi = {
   },
   registrations: {
     listAdmin: async () => (await request<{ registrations: Registration[] }>('/registrations')).registrations,
-    create: (value: { tournamentId: string; name: string; email: string; tag: string; method: PaymentMethod; reference: string; paymentProof: string; note?: string }) => request<{ registration: Registration }>('/registrations', json('POST', value)),
+    create: (value: { tournamentId: string; name: string; email: string; tag: string; method: PaymentMethod; reference: string; paymentProof: string; note?: string; entryFeeOptionId?: string; expectedEntryFee?: number }) => request<{ registration: Registration }>('/registrations', json('POST', value)),
     reviewPayment: (id: string, status: PaymentStatus, note: string) => request<{ registration: Registration }>(`/registrations/${encodeURIComponent(id)}/payment`, json('PATCH', { paymentStatus: status, note })),
     setStatus: (id: string, registrationStatus: Registration['registrationStatus']) => request<{ registration: Registration }>(`/registrations/${encodeURIComponent(id)}/status`, json('PATCH', { registrationStatus })),
   },

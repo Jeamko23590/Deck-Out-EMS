@@ -3,8 +3,10 @@ import type { PaymentMethod, Registration, Tournament } from '../types'
 import { formatCurrency, formatDateTime } from '../lib/format'
 import { PaymentProofUpload } from './PaymentProof'
 import { useApp } from '../context/AppContext'
+import { EntryFeeSelector } from './EntryFeeSelector'
 
 type FormState = {
+  entryFeeOptionId: string
   name: string
   email: string
   tag: string
@@ -16,6 +18,7 @@ type FormState = {
 }
 
 const initialForm: FormState = {
+  entryFeeOptionId: '',
   name: '',
   email: '',
   tag: '',
@@ -31,16 +34,21 @@ const paymentMethods: PaymentMethod[] = ['Digital', 'Card']
 export function RegistrationForm({
   tournament,
   onClose,
+  initialEntryFeeOptionId = '',
 }: {
   tournament: Tournament
   onClose: () => void
+  initialEntryFeeOptionId?: string
 }) {
   const { registerForTournament } = useApp()
-  const [form, setForm] = useState<FormState>(initialForm)
+  const [form, setForm] = useState<FormState>(() => ({ ...initialForm, entryFeeOptionId: initialEntryFeeOptionId }))
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({})
   const [status, setStatus] = useState<'idle' | 'submitting'>('idle')
   const [submitError, setSubmitError] = useState('')
   const [registration, setRegistration] = useState<Registration | null>(null)
+  const feeOptions = tournament.entryFeeOptions ?? []
+  const selectedOption = feeOptions.find((option) => option.id === form.entryFeeOptionId)
+  const entryFee = selectedOption?.amount ?? tournament.entryFee
 
   const update = <Key extends keyof FormState>(key: Key, value: FormState[Key]) => {
     setForm((current) => ({ ...current, [key]: value }))
@@ -50,6 +58,7 @@ export function RegistrationForm({
 
   const validate = (): boolean => {
     const next: Partial<Record<keyof FormState, string>> = {}
+    if (feeOptions.length && !selectedOption) next.entryFeeOptionId = 'Choose an entrance fee option.'
     if (form.name.trim().length < 2) next.name = 'Enter your full name.'
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) {
       next.email = 'Enter a valid email address.'
@@ -70,6 +79,8 @@ export function RegistrationForm({
     setStatus('submitting')
     const result = await registerForTournament({
       tournamentId: tournament.id,
+      entryFeeOptionId: selectedOption?.id,
+      expectedEntryFee: entryFee,
       name: form.name,
       email: form.email,
       tag: form.tag,
@@ -117,6 +128,7 @@ export function RegistrationForm({
             <dt>Entry fee</dt>
             <dd>{formatCurrency(registration.entryFee)}</dd>
           </div>
+          {registration.entryFeeOption && <div><dt>Entry option</dt><dd>{registration.entryFeeOption.label}</dd></div>}
           <div>
             <dt>Payment</dt>
             <dd>
@@ -145,7 +157,7 @@ export function RegistrationForm({
         <div className="reg-form__banner-meta">
           <span>{formatDateTime(tournament.start)}</span>
           <span>
-            {tournament.location} · {formatCurrency(tournament.entryFee)} entry
+            {tournament.location} · {feeOptions.length && !selectedOption ? 'Choose an entry option below' : `${formatCurrency(entryFee)} entry`}
           </span>
         </div>
       </div>
@@ -194,14 +206,19 @@ export function RegistrationForm({
         </label>
       </div>
 
+      {feeOptions.length > 0 && (
+        <EntryFeeSelector options={feeOptions} value={form.entryFeeOptionId}
+          onChange={(id) => update('entryFeeOptionId', id)} disabled={status === 'submitting'} error={errors.entryFeeOptionId} />
+      )}
+
       <div className="reg-form__section">
         <div>
           <p className="eyebrow">Payment details</p>
           <p className="reg-form__section-copy">
-            Submit the reference for your {formatCurrency(tournament.entryFee)} entry payment.
+            {feeOptions.length && !selectedOption ? 'Choose an entry option to see your payment amount.' : `Submit the reference for your ${formatCurrency(entryFee)} entry payment.`}
           </p>
         </div>
-        <span className="reg-form__amount">{formatCurrency(tournament.entryFee)}</span>
+        <span className="reg-form__amount">{feeOptions.length && !selectedOption ? '—' : formatCurrency(entryFee)}</span>
       </div>
 
       <div className="field-row">
@@ -267,8 +284,8 @@ export function RegistrationForm({
         <button type="button" className="btn btn--ghost" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="btn btn--primary" disabled={status === 'submitting' || !form.paymentProof}>
-          {status === 'submitting' ? 'Submitting entry…' : `Submit entry · ${formatCurrency(tournament.entryFee)}`}
+        <button type="submit" className="btn btn--primary" disabled={status === 'submitting' || !form.paymentProof || Boolean(feeOptions.length && !selectedOption)}>
+          {status === 'submitting' ? 'Submitting entry…' : feeOptions.length && !selectedOption ? 'Choose an entry option' : `Submit entry · ${formatCurrency(entryFee)}`}
         </button>
       </div>
     </form>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
+import { useScheduledTournaments } from '../../hooks/useScheduledTournaments'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import {
   formatCurrency,
@@ -22,7 +23,8 @@ const statusOptions: Array<TournamentStatus | 'all'> = [
 
 export function AdminEventsPage() {
   usePageTitle('Admin events')
-  const { tournaments } = useApp()
+  const { tournaments: storedTournaments } = useApp()
+  const tournaments = useScheduledTournaments(storedTournaments)
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const rawStatus = params.get('status')

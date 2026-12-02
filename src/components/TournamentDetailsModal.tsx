@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Tournament } from '../types'
 import { gameBySlug } from '../data/games'
 import { formatCurrency, formatDate, formatDateTime, formatNumber, formatPrizePool, statusLabel } from '../lib/format'
-import { isRegistrationOpen, registrationStatusMessage } from '../lib/events'
+import { isRegistrationOpen, registrationStatusMessage, scheduledTournament } from '../lib/events'
+import { emsApi } from '../lib/api'
 import { Modal } from './ui/Modal'
 import { StatusBadge } from './ui/StatusBadge'
 import { LinkedText } from './ui/LinkedText'
 import { RegistrationForm } from './RegistrationForm'
 import { usePublicApp as useApp } from '../context/AppContext'
 import { ApprovedPlayers } from './ApprovedPlayers'
+import { EntryFeeSelector } from './EntryFeeSelector'
 
 interface Props {
   tournament: Tournament
@@ -18,8 +20,25 @@ interface Props {
 }
 
 export function TournamentDetailsModal({ tournament: selectedTournament, onClose, onResults }: Props) {
-  const { isFavorite, toggleFavorite, results, tournaments } = useApp()
-  const tournament = tournaments.find((event) => event.id === selectedTournament.id) ?? selectedTournament
+  const { isFavorite, toggleFavorite, results } = useApp()
+  const [latest, setLatest] = useState<Tournament | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [selectedFeeId, setSelectedFeeId] = useState('')
+  const tournament = scheduledTournament(latest?.id === selectedTournament.id ? latest : selectedTournament, Date.now())
+  const selectedFee = tournament.entryFeeOptions?.find((option) => option.id === selectedFeeId)
+  useEffect(() => {
+    let active = true
+    setLatest(null)
+    setLoadError('')
+    setSelectedFeeId('')
+    setMode('overview')
+    emsApi.tournaments.get(selectedTournament.id).then((event) => {
+      if (active) setLatest(event)
+    }).catch(() => {
+      if (active) setLoadError('Unable to refresh entry options. Close and reopen this event to try again.')
+    })
+    return () => { active = false }
+  }, [selectedTournament.id])
   const game = gameBySlug(tournament.game)!
   const [mode, setMode] = useState<'overview' | 'register'>('overview')
   const result = results.find((entry) => entry.tournamentId === tournament.id)
@@ -36,7 +55,7 @@ export function TournamentDetailsModal({ tournament: selectedTournament, onClose
       size="wide"
     >
       {mode === 'register' ? (
-        <RegistrationForm tournament={tournament} onClose={onClose} />
+        <RegistrationForm tournament={tournament} onClose={onClose} initialEntryFeeOptionId={selectedFeeId} />
       ) : (
         <div className={`details game--${tournament.game}`}>
           <div className="details__status">
@@ -76,7 +95,7 @@ export function TournamentDetailsModal({ tournament: selectedTournament, onClose
             </div>
             <div>
               <dt>Entry fee</dt>
-              <dd>{formatCurrency(tournament.entryFee)}</dd>
+              <dd>{formatCurrency(tournament.entryFeeOptions?.[0]?.amount ?? tournament.entryFee)}</dd>
             </div>
             <div>
               <dt>Registration closes</dt>
@@ -90,6 +109,13 @@ export function TournamentDetailsModal({ tournament: selectedTournament, onClose
             </div>
           </dl>
 
+          {!!tournament.entryFeeOptions?.length && (
+            <section aria-label="Entrance fee options">
+              <h3>Entrance fee options</h3>
+              <EntryFeeSelector options={tournament.entryFeeOptions} value={selectedFeeId}
+                onChange={setSelectedFeeId} disabled={!latest || !isRegistrationOpen(tournament)} />
+            </section>
+          )}
           {tournament.prizes?.some((prize) => prize.kind === 'cards') && (
             <section className="details__card-prizes" aria-label="Card prize structure">
               <h3>Card prize structure</h3>
@@ -134,6 +160,7 @@ export function TournamentDetailsModal({ tournament: selectedTournament, onClose
             </span>
           </div>
 
+          {loadError && <p className="form-error" role="alert">{loadError}</p>}
           <div className="modal-actions">
             <button
               type="button"
@@ -151,9 +178,10 @@ export function TournamentDetailsModal({ tournament: selectedTournament, onClose
                 <button
                   type="button"
                   className="btn btn--primary"
+                  disabled={!latest || Boolean(tournament.entryFeeOptions?.length && !selectedFee)}
                   onClick={() => setMode('register')}
                 >
-                  Register · {formatCurrency(tournament.entryFee)}
+                  {!latest ? 'Loading entry options…' : tournament.entryFeeOptions?.length && !selectedFee ? 'Choose an entry option' : `Register · ${formatCurrency(selectedFee?.amount ?? tournament.entryFee)}`}
                 </button>
               )}
               {tournament.status === 'upcoming' && !isRegistrationOpen(tournament) && (

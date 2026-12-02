@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
+import { useScheduledTournaments } from '../../hooks/useScheduledTournaments'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import {
   formatCurrency,
@@ -39,6 +40,8 @@ export function AdminEventDetailPage() {
     setRegistrationStatus,
   } = useApp()
   const event = tournaments.find((tournament) => tournament.id === id)
+  const scheduledEvents = useScheduledTournaments(tournaments)
+  const scheduledEvent = scheduledEvents.find((tournament) => tournament.id === id)
   usePageTitle(event ? event.title : 'Event not found')
   const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
@@ -92,6 +95,7 @@ export function AdminEventDetailPage() {
   const occupancy =
     event.capacity > 0 ? Math.min(100, Math.round((event.entrants / event.capacity) * 100)) : 0
   const transitions = statusTransitions[event.status]
+  const displayedEvent = scheduledEvent ?? event
 
   const applyTransition = async (status: TournamentStatus) => {
     setError('')
@@ -141,9 +145,9 @@ export function AdminEventDetailPage() {
           </p>
           <h1>{event.title}</h1>
           <div className="admin-page__meta">
-            <span className={`status status--${event.status}`}>
+            <span className={`status status--${displayedEvent.status}`}>
               <span className="status__dot" aria-hidden="true" />
-              {statusLabel[event.status]}
+              {statusLabel[displayedEvent.status]}
             </span>
             <span>{formatDateTime(event.start)}</span>
             <span>{event.location}</span>
@@ -213,7 +217,7 @@ export function AdminEventDetailPage() {
               <p className="eyebrow">Registration desk</p>
               <h2>Players</h2>
             </div>
-            <span className="admin-panel__hint">{registrationStatusMessage(event)}</span>
+            <span className="admin-panel__hint">{registrationStatusMessage(displayedEvent)}</span>
           </div>
 
           <div className="registration-date-filters">
@@ -265,6 +269,7 @@ export function AdminEventDetailPage() {
                     <tr key={registration.id}>
                       <td>
                         <strong>{registration.playerName}</strong>
+                        {registration.entryFeeOption && <span className="admin-table__sub">{registration.entryFeeOption.label} · {formatCurrency(registration.entryFee)}</span>}
                         <span className="admin-table__sub">
                           @{registration.tag}
                         </span>

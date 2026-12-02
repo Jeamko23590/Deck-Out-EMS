@@ -273,7 +273,7 @@ export function AdminPaymentsPage() {
                           {registration.payment.reference}
                         </span>
                       </td>
-                      <td>{formatCurrency(registration.entryFee)}</td>
+                      <td>{formatCurrency(registration.entryFee)}{registration.entryFeeOption && <span className="admin-table__sub">{registration.entryFeeOption.label}</span>}</td>
                       <td>{formatDateTime(registration.payment.submittedAt)}</td>
                       <td>
                         <span
@@ -348,6 +348,7 @@ export function AdminPaymentsPage() {
                 <dt>Amount due</dt>
                 <dd>{formatCurrency(selected.entryFee)}</dd>
               </div>
+              {selected.entryFeeOption && <div><dt>Entry option</dt><dd>{selected.entryFeeOption.label}</dd></div>}
               <div>
                 <dt>Method</dt>
                 <dd>{selected.payment.method}</dd>

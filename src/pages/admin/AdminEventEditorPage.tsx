@@ -18,6 +18,7 @@ interface EventForm {
   entrants: string
   capacity: string
   entryFee: string
+  entryFeeOptions: { id: string; label: string; amount: string }[]
   prizes: { label: string; amount: string }[]
   cardPrizes: { label: string; reward: string }[]
   featured: boolean
@@ -49,6 +50,7 @@ const initialForm = (): EventForm => ({
   entrants: '0',
   capacity: '32',
   entryFee: '350',
+  entryFeeOptions: [],
   prizes: [{ label: 'Cash prize', amount: '15000' }],
   cardPrizes: [],
   featured: false,
@@ -58,6 +60,15 @@ const initialForm = (): EventForm => ({
 })
 
 export function AdminEventEditorPage() {
+  const { id } = useParams()
+  const { tournaments } = useApp()
+  // Initialize the editor again when an asynchronously loaded event becomes available.
+  // Ordinary catalog refreshes must not replace unsaved edits.
+  const available = tournaments.some((tournament) => tournament.id === id)
+  return <AdminEventEditorForm key={`${id ?? 'new'}-${available}`} />
+}
+
+function AdminEventEditorForm() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { tournaments, addTournament, updateTournament } = useApp()
@@ -81,6 +92,7 @@ export function AdminEventEditorPage() {
           entrants: String(existing.entrants),
           capacity: String(existing.capacity),
           entryFee: String(existing.entryFee),
+          entryFeeOptions: (existing.entryFeeOptions ?? []).map((option) => ({ ...option, amount: String(option.amount) })),
           prizes: (existing.prizes?.length ? existing.prizes.filter((prize) => prize.kind !== 'cards') : existing.prize > 0 ? [{ label: 'Cash prize', amount: existing.prize }] : []).map((prize) => ({ label: prize.label, amount: String(prize.amount) })),
           cardPrizes: (existing.prizes ?? []).filter((prize) => prize.kind === 'cards').map((prize) => ({ label: prize.label, reward: prize.reward ?? '' })),
           featured: Boolean(existing.featured),
@@ -101,6 +113,19 @@ export function AdminEventEditorPage() {
   }
 
   const prizeTotal = form.prizes.reduce((total, prize) => total + Math.round((Number(prize.amount) || 0) * 100), 0) / 100
+  const addFeeOption = () => {
+    const id = crypto.randomUUID()
+    const standardId = crypto.randomUUID()
+    setForm((current) => ({ ...current, entryFeeOptions: current.entryFeeOptions.length >= 20
+      ? current.entryFeeOptions
+      : current.entryFeeOptions.length
+        ? [...current.entryFeeOptions, { id, label: '', amount: '' }]
+        : [{ id: standardId, label: 'Standard entry', amount: current.entryFee }, { id, label: '', amount: '' }] }))
+  }
+  const editFeeOption = (id: string, patch: Partial<EventForm['entryFeeOptions'][number]>) => {
+    setForm((current) => ({ ...current, entryFeeOptions: current.entryFeeOptions.map((option) => option.id === id ? { ...option, ...patch } : option) }))
+    setErrors((current) => ({ ...current, entryFeeOptions: '' }))
+  }
 
   const validate = (): boolean => {
     const next: Record<string, string> = {}
@@ -109,7 +134,11 @@ export function AdminEventEditorPage() {
     if (!form.location.trim()) next.location = 'Add a venue or platform.'
     if (Number(form.capacity) < 2) next.capacity = 'Capacity must be at least 2.'
     if (Number(form.entrants) < 0) next.entrants = 'Entrants cannot be negative.'
-    if (Number(form.entryFee) < 0) next.entryFee = 'Entry fee cannot be negative.'
+    if (!form.entryFeeOptions.length && (!/^\d+(\.\d{1,2})?$/.test(form.entryFee) || !Number.isFinite(Number(form.entryFee)) || Number(form.entryFee) > 99999999.99)) next.entryFee = 'Enter a non-negative PHP amount with up to two decimal places.'
+    if (form.entryFeeOptions.some((option) => !option.label.trim() || option.label.trim().length > 160
+      || !/^\d+(\.\d{1,2})?$/.test(option.amount) || !Number.isFinite(Number(option.amount)) || Number(option.amount) > 99999999.99)) {
+      next.entryFeeOptions = 'Each option needs a name and a PHP amount with up to two decimal places.'
+    }
     if (form.prizes.some((prize) => !prize.label.trim() || prize.label.trim().length > 100
       || !/^\d+(\.\d{1,2})?$/.test(prize.amount) || !Number.isFinite(Number(prize.amount)))) {
       next.prizes = 'Each prize needs a name and a non-negative amount with up to two decimal places.'
@@ -154,7 +183,8 @@ export function AdminEventEditorPage() {
       format: form.format,
       entrants: Number(form.entrants),
       capacity: Number(form.capacity),
-      entryFee: Number(form.entryFee),
+      entryFee: form.entryFeeOptions.length ? Math.min(...form.entryFeeOptions.map((option) => Number(option.amount))) : Number(form.entryFee),
+      entryFeeOptions: form.entryFeeOptions.map((option) => ({ ...option, label: option.label.trim(), amount: Number(option.amount) })),
       prize: prizeTotal,
       prizes: [
         ...form.prizes.map((prize) => ({ label: prize.label.trim(), amount: Number(prize.amount) })),
@@ -416,8 +446,9 @@ export function AdminEventEditorPage() {
             </div>
 
             <div className="field-row">
+              {form.entryFeeOptions.length === 0 && (
               <label className="field">
-                <span className="field__label">Entry fee (PHP)</span>
+                <span className="field__label">Single entry fee (PHP)</span>
                 <input
                   type="number"
                   min="0"
@@ -432,12 +463,39 @@ export function AdminEventEditorPage() {
                   <span className="field__hint">{formatCurrency(Number(form.entryFee) || 0)}</span>
                 )}
               </label>
+              )}
               <div className="field">
                 <span className="field__label">Total cash prize pool (PHP)</span>
                 <strong>{prizeTotal > 0 ? formatCurrency(prizeTotal) : form.cardPrizes.length ? 'No cash prizes — card rewards only' : 'TBA'}</strong>
                 <span className="field__hint">Calculated from the prizes below. Save the event to apply changes.</span>
               </div>
             </div>
+            <details className="event-prizes-editor" open>
+              <summary>Entrance fee options ({form.entryFeeOptions.length})</summary>
+              {form.entryFeeOptions.length === 1 && (
+                <p className="field__hint">Only one entry choice is configured. Click Add fee option below to offer a second price.</p>
+              )}
+              <p className="field__hint">Each row is a separate customer choice. For example: 200 — No participation packs, and 500 — With participation packs. Add both rows before saving. Existing registrations retain their selected option and price.</p>
+              {form.entryFeeOptions.map((option, index) => (
+                <div className="field-row" key={option.id}>
+                  <label className="field">
+                    <span className="field__label">Option {index + 1} amount (PHP)</span>
+                    <input type="number" min="0" max="99999999.99" step="0.01" value={option.amount}
+                      onChange={(event) => editFeeOption(option.id, { amount: event.target.value })} />
+                  </label>
+                  <label className="field">
+                    <span className="field__label">Option {index + 1} name</span>
+                    <input value={option.label} maxLength={160} placeholder="Entry with participation packs"
+                      onChange={(event) => editFeeOption(option.id, { label: event.target.value })} />
+                  </label>
+                  <button type="button" className="text-btn" aria-label={`Remove entry option ${index + 1}`}
+                    onClick={() => setForm((current) => ({ ...current, entryFeeOptions: current.entryFeeOptions.filter((item) => item.id !== option.id) }))}>Remove</button>
+                </div>
+              ))}
+              {errors.entryFeeOptions && <p className="field__error" role="alert">{errors.entryFeeOptions}</p>}
+              <button type="button" className="btn btn--ghost" disabled={form.entryFeeOptions.length >= 20}
+                onClick={addFeeOption}>Add fee option</button>
+            </details>
             <details className="event-prizes-editor" open>
               <summary>Cash prizes ({form.prizes.length})</summary>
               <p className="field__hint">Choose a suggested award or type your own. Add, edit, or remove prizes for this event.</p>

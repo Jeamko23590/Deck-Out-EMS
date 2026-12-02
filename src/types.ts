@@ -71,6 +71,12 @@ export interface EventPrize {
   reward?: string
 }
 
+export interface EntryFeeOption {
+  id: string
+  label: string
+  amount: number
+}
+
 export interface Tournament {
   id: string
   title: string
@@ -84,6 +90,7 @@ export interface Tournament {
   entrants: number
   capacity: number
   entryFee: number
+  entryFeeOptions?: EntryFeeOption[]
   prize: number
   prizes?: EventPrize[]
   currency: 'PHP'
@@ -188,6 +195,7 @@ export interface Registration {
   email: string
   tag: string
   entryFee: number
+  entryFeeOption?: EntryFeeOption
   registrationStatus: RegistrationStatus
   payment: PaymentRecord
   createdAt: string

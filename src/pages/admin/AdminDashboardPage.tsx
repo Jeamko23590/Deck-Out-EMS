@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
+import { useScheduledTournaments } from '../../hooks/useScheduledTournaments'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import {
   formatCurrency,
@@ -13,7 +14,8 @@ import type { Registration } from '../../types'
 
 export function AdminDashboardPage() {
   usePageTitle('Admin dashboard')
-  const { tournaments, registrations } = useApp()
+  const { tournaments: storedTournaments, registrations } = useApp()
+  const tournaments = useScheduledTournaments(storedTournaments)
 
   const liveEvents = tournaments.filter((event) => event.status === 'live').length
   const upcomingEvents = tournaments.filter((event) => event.status === 'upcoming').length

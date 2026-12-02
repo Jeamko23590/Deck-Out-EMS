@@ -34,6 +34,8 @@ interface AppStore {
 }
 
 export interface RegistrationInput {
+  entryFeeOptionId?: string
+  expectedEntryFee?: number
   tournamentId: string
   name: string
   email: string
@@ -203,13 +205,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateTournament = useCallback(async (id: string, patch: Partial<Tournament>) => {
     const { tournament: saved } = await emsApi.tournaments.update(id, patch)
+    if (patch.entryFeeOptions !== undefined && ((saved.entryFeeOptions ?? []).length !== patch.entryFeeOptions.length
+      || patch.entryFeeOptions.some((option) => !saved.entryFeeOptions?.some((entry) => entry.id === option.id
+        && entry.label === option.label.trim() && entry.amount === option.amount)))) {
+      throw new Error('The server did not retain all entry fee options. Your edits are still here. Update the backend with the fee-options migration and save again.')
+    }
     const cardPrizes = patch.prizes?.filter((prize) => prize.kind === 'cards') ?? []
     if (cardPrizes.some((prize) => !saved.prizes?.some((entry) => entry.kind === 'cards'
       && entry.label === prize.label && entry.reward === prize.reward))) {
       throw new Error('The server did not retain the card rewards. Keep this form open, restart the backend to load the card-prize update, then save again.')
     }
-    await reloadAdmin()
-  }, [reloadAdmin])
+    commit({ ...storeRef.current, tournaments: storeRef.current.tournaments.map((event) => event.id === saved.id ? saved : event) })
+  }, [commit])
 
   const setTournamentStatus = useCallback(async (id: string, status: TournamentStatus): Promise<ActionResult> => {
     try { await emsApi.tournaments.setStatus(id, status); await reloadAdmin(); return { ok: true } }
