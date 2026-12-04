@@ -126,6 +126,20 @@ const json = (method: string, body?: unknown): RequestInit => ({
 
 export const authTokenKey = TOKEN_KEY
 
+export interface CatalogPage {
+  items: Merchandise[]
+  total: number
+  counts: { merch: number; singles: number }
+  categories: string[]
+  nextOffset: number | null
+}
+
+export function fetchCatalog(options: { section: 'merch' | 'singles'; offset?: number; limit?: number; q?: string; category?: string; sort?: string; featured?: string; id?: string }, signal?: AbortSignal) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(options)) if (value !== undefined && value !== '') params.set(key, String(value))
+  return request<CatalogPage>(`/catalog?${params}`, { signal })
+}
+
 export const emsApi = {
   orders: {
     create: (value: CreateOrderInput) => request<{ order: OrderReceipt }>('/orders', json('POST', value)),

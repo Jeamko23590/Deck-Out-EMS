@@ -8,6 +8,7 @@
 }
 
 .merch-hero__mobile-space { display: none; }
+.merch-pagination { display: grid; justify-items: center; gap: 12px; padding: 28px 0; }
 .merch-hero__cta { margin-top: 24px; gap: 16px; }
 .merch-section-switcher { scroll-margin-top: 80px; }
 .merch-page .merch-filter { min-height: 44px; }

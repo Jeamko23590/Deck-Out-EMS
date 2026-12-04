@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useApp } from '../context/AppContext'
+import { fetchCatalog } from '../lib/api'
+import { useShopCatalog } from '../hooks/useShopCatalog'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { formatCurrency } from '../lib/format'
 import { Modal } from '../components/ui/Modal'
@@ -24,7 +25,6 @@ const sortOptions: Array<{ value: ShopSort; label: string }> = [
 export function MerchandisePage() {
   usePageTitle('Merchandise')
   const [searchParams, setSearchParams] = useSearchParams()
-  const { merchandise, singles } = useApp()
   const [selectedProduct, setSelectedProduct] = useState<Merchandise | null>(null)
   const [section, setSection] = useState<'merch' | 'singles'>(() => searchParams.get('section') === 'singles' ? 'singles' : 'merch')
   const [category, setCategory] = useState('All items')
@@ -51,17 +51,36 @@ export function MerchandisePage() {
     setCartMessage(`${item.name} added to your cart.`)
   }
   const [sort, setSort] = useState<ShopSort>('date-desc')
-  const publishedMerchandise = merchandise.filter((item) => item.published)
-  const publishedSingles = singles.filter((item) => item.published)
+  const catalog = useShopCatalog(section, category, query, sort)
+  const { items } = catalog
+  const categories = ['All items', ...catalog.categories]
+  const [detailError, setDetailError] = useState('')
   useEffect(() => {
     const requestedSection = searchParams.get('section') === 'singles' ? 'singles' : 'merch'
     const productId = searchParams.get('product')
     setSection(requestedSection)
+    setCategory('All items')
+    setDetailError('')
+    setSelectedProduct(null)
     if (!productId) return
-    const catalog = requestedSection === 'singles' ? publishedSingles : publishedMerchandise
-    const requestedProduct = catalog.find((item) => item.id === productId)
-    if (requestedProduct) setSelectedProduct(requestedProduct)
-  }, [searchParams, merchandise, singles])
+    const controller = new AbortController()
+    void fetchCatalog({ section: requestedSection, id: productId, limit: 1 }, controller.signal).then((result) => {
+      if (controller.signal.aborted) return
+      if (result.items[0]) setSelectedProduct(result.items[0])
+      else setDetailError('This product is no longer available.')
+    }).catch(() => { if (!controller.signal.aborted) setDetailError('Unable to load this product. Please try again.') })
+    return () => controller.abort()
+  }, [searchParams])
+
+  const changeSection = (next: 'merch' | 'singles') => {
+    setSection(next)
+    setCategory('All items')
+    setSelectedProduct(null)
+    const params = new URLSearchParams(searchParams)
+    params.set('section', next)
+    params.delete('product')
+    setSearchParams(params, { replace: true })
+  }
 
   const closeProductDetails = () => {
     setSelectedProduct(null)
@@ -70,26 +89,6 @@ export function MerchandisePage() {
     nextParams.delete('product')
     setSearchParams(nextParams, { replace: true })
   }
-  const published = section === 'singles' ? publishedSingles : publishedMerchandise
-  const sectionItems = published
-  const categories = ['All items', ...new Set(sectionItems.map((item) => section === 'singles' ? item.game : item.category).filter((value): value is string => Boolean(value)))]
-  const items = useMemo(() => sectionItems.filter((item) => {
-    const itemFilter = section === 'singles' ? item.game : item.category
-    const matchesCategory = category === 'All items' || itemFilter === category
-    const searchText = [item.name, item.description, item.category, item.game, item.setName, item.cardNumber, ...item.tags].join(' ').toLowerCase()
-    return matchesCategory && searchText.includes(query.trim().toLowerCase())
-  }).sort((a, b) => {
-    if (sort === 'name-asc' || sort === 'name-desc') {
-      const direction = sort === 'name-asc' ? 1 : -1
-      return direction * a.name.localeCompare(b.name, 'en', { sensitivity: 'base', numeric: true })
-    }
-    const aDate = Date.parse(a.createdAt)
-    const bDate = Date.parse(b.createdAt)
-    // Keep legacy items without valid dates after dated items in either direction.
-    if (!Number.isFinite(aDate)) return Number.isFinite(bDate) ? 1 : 0
-    if (!Number.isFinite(bDate)) return -1
-    return (sort === 'date-asc' ? 1 : -1) * (aDate - bDate)
-  }), [sectionItems, section, category, query, sort])
 
   return (
     <div className="merch-page">
@@ -107,8 +106,8 @@ export function MerchandisePage() {
 
       <div className="merch-section-switcher" id="shop-catalog">
         <div className="container merch-section-switcher__inner" role="group" aria-label="Shop sections">
-          <button type="button" aria-pressed={section === 'merch'} className={section === 'merch' ? 'is-active' : ''} onClick={() => { setSection('merch'); setCategory('All items') }}>Merchandise <span>{publishedMerchandise.length}</span></button>
-          <button type="button" aria-pressed={section === 'singles'} className={section === 'singles' ? 'is-active' : ''} onClick={() => { setSection('singles'); setCategory('All items') }}>Singles <span>{publishedSingles.length}</span></button>
+          <button type="button" aria-pressed={section === 'merch'} className={section === 'merch' ? 'is-active' : ''} onClick={() => changeSection('merch')}>Merchandise <span>{catalog.counts.merch}</span></button>
+          <button type="button" aria-pressed={section === 'singles'} className={section === 'singles' ? 'is-active' : ''} onClick={() => changeSection('singles')}>Singles <span>{catalog.counts.singles}</span></button>
         </div>
       </div>
 
@@ -124,7 +123,7 @@ export function MerchandisePage() {
             <div className="section-head__copy">
               <p className="eyebrow">{section === 'singles' ? 'Find your next favorite' : 'Made for the community'}</p>
               <h2 className="section-title">{section === 'singles' ? 'The singles case' : 'The collection'}</h2>
-              <p className="section-desc">{section === 'singles' ? 'Individual cards from the games you play. Filter by game and check condition, set, and price.' : `${sectionItems.length} items from the cafe and the club, including sealed card products.`}</p>
+              <p className="section-desc">{section === 'singles' ? 'Individual cards from the games you play. Filter by game and check condition, set, and price.' : `${catalog.counts.merch} items from the cafe and the club, including sealed card products.`}</p>
             </div>
             <div className="merch-search-tools">
               <label className="merch-search"><span className="sr-only">Search {section === 'singles' ? 'singles' : 'merchandise'}</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the shop" /></label>
@@ -186,7 +185,13 @@ export function MerchandisePage() {
                 <button type="button" className="btn btn--primary btn--small shop-add-button" disabled={item.stock <= 0} onClick={() => addToCart(item)}>{item.stock <= 0 ? 'Sold out' : 'Add to cart'}</button>
               </div>
             </article>)}
-          </div> : <div className="merch-empty"><strong>{sectionItems.length ? "No items match that search." : "New arrivals are on the way."}</strong><span>{sectionItems.length ? "Try another category or search term." : "Check back soon for more items in this collection."}</span>{(query || category !== "All items") && <button type="button" className="btn btn--secondary btn--small" onClick={() => { setQuery(''); setCategory('All items') }}>Clear filters</button>}</div>}
+          </div> : !catalog.loading && !catalog.error ? <div className="merch-empty"><strong>{query || category !== 'All items' ? 'No items match that search.' : 'New arrivals are on the way.'}</strong>{(query || category !== 'All items') && <button type="button" className="btn btn--secondary btn--small" onClick={() => { setQuery(''); setCategory('All items') }}>Clear filters</button>}</div> : null}
+          {detailError && <p role="alert">{detailError}</p>}
+          <div className="merch-pagination" ref={catalog.sentinel}>
+            <p role="status">{catalog.loading ? 'Loading products…' : `${items.length} of ${catalog.total} products shown`}</p>
+            {catalog.error ? <><p role="alert">{catalog.error}</p><button className="btn btn--secondary" type="button" onClick={catalog.retry}>Try again</button></>
+              : catalog.nextOffset !== null && <button className="btn btn--secondary" type="button" disabled={catalog.loading} onClick={catalog.loadMore}>Load more</button>}
+          </div>
           <p className="merch-note">Orders are for cafe pickup. Payments and stock are confirmed by staff before collection.</p>
         </div>
       </section>

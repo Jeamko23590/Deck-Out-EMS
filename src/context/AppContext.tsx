@@ -110,8 +110,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let active = true
     const load = async () => {
       try {
-        const [remoteTournaments, remoteMerchandise, remoteSingles, results, leaderboard] = await Promise.all([emsApi.tournaments.list(), emsApi.products.list(), emsApi.singles.list(), emsApi.results.list(), emsApi.leaderboard.list()])
-        if (active) commit({ ...storeRef.current, tournaments: remoteTournaments, merchandise: remoteMerchandise, singles: remoteSingles, results, leaderboard })
+        const [remoteTournaments, results, leaderboard] = await Promise.all([emsApi.tournaments.list(), emsApi.results.list(), emsApi.leaderboard.list()])
+        if (active) commit({ ...storeRef.current, tournaments: remoteTournaments, results, leaderboard })
       } catch (error) { console.error('Unable to load EMS catalog:', error) }
     }
     void load()

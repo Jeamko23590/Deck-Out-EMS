@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { emsApi } from '../lib/api'
+import { fetchCatalog } from '../lib/api'
 import { productPhotos } from '../lib/productPhotos'
 import type { Merchandise } from '../types'
 import { ArrowLink } from './ui/EmptyState'
@@ -21,12 +21,12 @@ export function FeaturedProductsCarousel() {
     loadingRef.current = true
     try {
       const [merchandise, singles] = await Promise.all([
-        emsApi.products.list(),
-        emsApi.singles.list(),
+        fetchCatalog({ section: 'merch', featured: 'true', limit: 12 }),
+        fetchCatalog({ section: 'singles', featured: 'true', limit: 12 }),
       ])
       setProducts([
-        ...merchandise.map((item) => ({ ...item, catalogSection: 'merch' as const })),
-        ...singles.map((item) => ({ ...item, catalogSection: 'singles' as const })),
+        ...merchandise.items.map((item) => ({ ...item, catalogSection: 'merch' as const })),
+        ...singles.items.map((item) => ({ ...item, catalogSection: 'singles' as const })),
       ].filter((item) => item.published && item.tags.includes('Featured')))
       setError('')
     } catch (cause) {
