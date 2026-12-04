@@ -17,7 +17,8 @@
 .merch-page .merch-card__heading h3 { overflow-wrap: anywhere; }
 .merch-page .merch-card__body { display: flex; flex-direction: column; flex: 1; }
 .merch-page .merch-card { display: flex; flex-direction: column; }
-.merch-page .merch-grid { align-items: start; }
+.merch-page .merch-grid { align-items: stretch; }
+.merch-page .merch-card__image-wrap { flex-shrink: 0; }
 .merch-description { margin-top: 11px; }
 .merch-description p {
   display: -webkit-box;
@@ -52,9 +53,22 @@
 
 @media (max-width: 760px) {
   .merch-page .container { width: calc(100% - 40px); }
-  .merch-page .merch-hero { padding: 28px 0 0; }
-  .merch-page .merch-hero__inner { padding-bottom: 16px; }
-  .merch-page .merch-hero__copy { width: 100%; text-shadow: none; }
+  .merch-page .merch-hero {
+    min-height: 460px;
+    padding: 44px 0;
+    justify-content: center;
+  }
+  .merch-page .merch-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.48)),
+      linear-gradient(0deg, rgba(0, 0, 0, 0.45), transparent 65%);
+  }
+  .merch-page .merch-hero__inner { position: relative; z-index: 2; padding-bottom: 0; }
+  .merch-page .merch-hero__copy { width: 100%; text-shadow: 0 2px 12px #000; }
   .merch-page .merch-hero h1 {
     margin-top: 14px;
     font-size: clamp(38px, 10.5vw, 64px);
@@ -71,13 +85,14 @@
   }
   .merch-page .merch-hero__cta { margin-top: 18px; min-height: 44px; }
   .merch-page .merch-hero__art {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
     width: 100%;
-    height: auto;
-    /* Remove the desktop copy space while keeping the jersey and both models. */
-    aspect-ratio: 4 / 3;
+    height: 100%;
+    aspect-ratio: auto;
     object-fit: cover;
-    object-position: right center;
-    flex-shrink: 0;
+    object-position: 75% center;
   }
   .merch-page .merch-section-switcher__inner {
     display: grid;
