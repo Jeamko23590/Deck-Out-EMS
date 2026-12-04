@@ -6,6 +6,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { formatCurrency } from '../lib/format'
 import { Modal } from '../components/ui/Modal'
 import { ProductGallery } from '../components/ProductGallery'
+import { ProductDescription } from '../components/ProductDescription'
 import { productPhotos } from '../lib/productPhotos'
 import '../styles/product-gallery.css'
 import '../styles/merchandise.css'
@@ -179,7 +180,7 @@ export function MerchandisePage() {
               <div className="merch-card__body">
                 {section === 'singles' && <div className="single-card__meta"><span>{item.setName || item.game}</span>{item.cardNumber && <span>#{item.cardNumber}</span>}{item.rarity && <strong>{item.rarity}</strong>}{item.condition && <em>{item.condition}</em>}</div>}
                 <div className="merch-card__heading"><h3><button type="button" className="product-name-trigger" onClick={() => setSelectedProduct(item)} aria-haspopup="dialog">{item.name}</button></h3><strong>{formatCurrency(item.price)}</strong></div>
-                <p>{item.description}</p>
+                <ProductDescription key={`${section}-${item.id}`} description={item.description} />
                 {item.tags.length > 0 && <div className="merch-tags">{item.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>}
                 <div className="merch-card__foot"><span className={item.stock === 0 ? 'is-sold-out' : section === 'singles' && item.stock <= 3 ? 'is-low-stock' : ''}>{item.stock === 0 ? 'Sold out' : section === 'singles' && item.stock <= 3 ? `Only ${item.stock} left` : `${item.stock} available`}</span><span>{section === 'singles' ? item.stock > 0 ? 'Ask to see this card' : 'Unavailable' : 'Available at the cafe'}</span></div>
                 <button type="button" className="btn btn--primary btn--small shop-add-button" disabled={item.stock <= 0} onClick={() => addToCart(item)}>{item.stock <= 0 ? 'Sold out' : 'Add to cart'}</button>

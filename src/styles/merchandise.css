@@ -17,6 +17,35 @@
 .merch-page .merch-card__heading h3 { overflow-wrap: anywhere; }
 .merch-page .merch-card__body { display: flex; flex-direction: column; flex: 1; }
 .merch-page .merch-card { display: flex; flex-direction: column; }
+.merch-page .merch-grid { align-items: start; }
+.merch-description { margin-top: 11px; }
+.merch-description p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.merch-description p.is-expanded { display: block; -webkit-line-clamp: unset; }
+.merch-description__toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.merch-description__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .merch-page .shop-add-button { min-height: 44px; }
 .merch-page .merch-card__foot { margin-top: auto; padding-top: 14px; }
 .merch-page .merch-tags { margin-bottom: 14px; }
