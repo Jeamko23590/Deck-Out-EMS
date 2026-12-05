@@ -47,6 +47,9 @@ export function AdminMerchandisePage() {
   const [catalogError, setCatalogError] = useState('')
   const [catalogFeedback, setCatalogFeedback] = useState('')
   const catalogAction = useRef(false)
+  const savingRef = useRef(false)
+  const creationKey = useRef<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
   const [gallerySession, setGallerySession] = useState(0)
   const [photosBusy, setPhotosBusy] = useState(false)
   const [coverBusy, setCoverBusy] = useState(false)
@@ -83,7 +86,7 @@ export function AdminMerchandisePage() {
   const hasFilters = Boolean(search || sectionFilter !== 'all' || statusFilter !== 'all' || categoryFilter !== 'all' || stockFilter !== 'all')
   const resetFilters = () => { setPage(1); setSearch(''); setSectionFilter('all'); setStatusFilter('all'); setCategoryFilter('all'); setStockFilter('all') }
   const changeListing = async (item: Merchandise, action: 'publish' | 'delete') => {
-    if (catalogAction.current || (action === 'delete' && emsRole !== 'admin')) return
+    if (savingRef.current || catalogAction.current || (action === 'delete' && emsRole !== 'admin')) return
     if (action === 'delete' && !window.confirm(`Delete "${item.name}" from the EMS catalog? It will disappear from the shop and this list. Order history and shared POS records will be retained.`)) return
     catalogAction.current = true
     setCatalogBusy(true)
@@ -104,8 +107,16 @@ export function AdminMerchandisePage() {
     } finally { catalogAction.current = false; setCatalogBusy(false) }
   }
 
-  const startEdit = (item: Merchandise) => { coverSession.current += 1; setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(item.id); setEditingSection(item.section === 'singles' ? 'singles' : 'merch'); setForm(fromItem(item)); setImageMode(item.imageUrl.startsWith('data:image/') ? 'upload' : 'url'); setError('') }
-  const cancelEdit = () => { coverSession.current += 1; setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(null); setEditingSection(null); setForm(blankForm()); setImageMode('url'); setError('') }
+  const startEdit = (item: Merchandise) => {
+    if (savingRef.current) return
+    creationKey.current = null
+    coverSession.current += 1; setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(item.id); setEditingSection(item.section === 'singles' ? 'singles' : 'merch'); setForm(fromItem(item)); setImageMode(item.imageUrl.startsWith('data:image/') ? 'upload' : 'url'); setError('')
+  }
+  const cancelEdit = () => {
+    if (savingRef.current) return
+    creationKey.current = null
+    coverSession.current += 1; setGallerySession((value) => value + 1); setPhotosBusy(false); setEditingId(null); setEditingSection(null); setForm(blankForm()); setImageMode('url'); setError('')
+  }
   const cropExistingCover = async () => {
     if (!form.imageUrl || coverReading.current || photosBusy) return
     const session = coverSession.current
@@ -164,7 +175,7 @@ export function AdminMerchandisePage() {
   }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (photosBusy || coverBusy || catalogAction.current) return
+    if (savingRef.current || photosBusy || coverBusy || catalogAction.current) return
     const photoError = photoBudgetError(form.imageUrl, form.additionalImages)
     if (photoError) return setError(photoError)
     const price = Number(form.price)
@@ -175,14 +186,21 @@ export function AdminMerchandisePage() {
     if (form.imageUrl && !/^https?:\/\//i.test(form.imageUrl) && !/^data:image\/(jpeg|png|webp|gif);base64,/i.test(form.imageUrl)) return setError('Use a full image URL or upload a supported image file.')
     if (form.section === 'cards' && !form.game.trim()) return setError('Choose or enter the card game for this single.')
     const payload = { name: form.name.trim(), description: form.description.trim(), imageUrl: form.imageUrl.trim(), additionalImages: form.additionalImages, price, stock, category: form.category.trim() || (form.section === 'cards' ? 'Single' : 'General'), section: form.section === 'cards' ? 'singles' as const : 'merch' as const, game: form.section === 'cards' ? form.game.trim() : undefined, setName: form.section === 'cards' ? form.setName.trim() : undefined, rarity: form.section === 'cards' ? form.rarity.trim() : undefined, condition: form.section === 'cards' ? form.condition.trim() : undefined, cardNumber: form.section === 'cards' ? form.cardNumber.trim() : undefined, tags: [...new Set(form.tags.split(',').map((tag) => tag.trim()).filter(Boolean))], published: form.published }
+    savingRef.current = true
+    setIsSaving(true)
+    setError('')
     try {
+      if (!editingId) creationKey.current ??= crypto.randomUUID()
       if (editingId && editingSection === 'singles') await updateSingle(editingId, payload)
       else if (editingId) await updateMerchandise(editingId, payload)
-      else if (form.section === 'cards') await addSingle(payload)
-      else await addMerchandise(payload)
+      else if (form.section === 'cards') await addSingle(payload, creationKey.current ?? undefined)
+      else await addMerchandise(payload, creationKey.current ?? undefined)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to save listing.')
       return
+    } finally {
+      savingRef.current = false
+      setIsSaving(false)
     }
     cancelEdit()
   }
@@ -195,7 +213,7 @@ export function AdminMerchandisePage() {
     </header>
 
     <div className="merch-admin-layout">
-      <form className="admin-panel merch-admin-form" onSubmit={submit}>
+      <form className="admin-panel merch-admin-form" onSubmit={submit} aria-busy={isSaving}>
         <div className="admin-panel__head"><div><p className="eyebrow">{editingId ? 'Edit listing' : 'New listing'}</p><h2>{editingId ? form.section === 'cards' ? 'Single details' : 'Product details' : form.section === 'cards' ? 'Add single' : 'Add merchandise'}</h2></div></div>
         <label className="field"><span className="field__label">Product name</span><input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Decked Out Club Tee" /></label>
         <label className="field"><span className="field__label">Description</span><textarea rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="What makes this item worth picking up?" /></label>
@@ -239,7 +257,7 @@ export function AdminMerchandisePage() {
         <label className="field"><span className="field__label">Tags</span><input value={form.tags} onChange={(event) => setForm({ ...form, tags: event.target.value })} placeholder="TCG, Club Gear, New" /><span className="field__hint">Separate tags with commas. New tags are added as you use them.</span></label>
         <label className="merch-publish-toggle"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /><span><strong>Show in public shop</strong><small>Unpublished items stay in this admin catalog.</small></span></label>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="admin-form__actions"><button className="btn btn--primary" type="submit" disabled={photosBusy || coverBusy || catalogBusy}>{editingId ? 'Save changes' : 'Create listing'}</button>{editingId && <button className="btn btn--ghost" type="button" onClick={cancelEdit}>Cancel</button>}</div>
+        <div className="admin-form__actions"><button className="btn btn--primary" type="submit" disabled={isSaving || photosBusy || coverBusy || catalogBusy}>{isSaving ? 'Saving listing…' : editingId ? 'Save changes' : 'Create listing'}</button>{editingId && <button className="btn btn--ghost" type="button" disabled={isSaving} onClick={cancelEdit}>Cancel</button>}</div>
       </form>
 
       <section className="admin-panel merch-admin-list">

@@ -124,6 +124,11 @@ const json = (method: string, body?: unknown): RequestInit => ({
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 })
 
+const creationJson = (body: unknown, requestKey?: string): RequestInit => ({
+  ...json('POST', body),
+  headers: { 'Idempotency-Key': requestKey ?? crypto.randomUUID() },
+})
+
 export const authTokenKey = TOKEN_KEY
 
 export interface CatalogPage {
@@ -157,7 +162,7 @@ export const emsApi = {
     approvedPlayers: async (id: string) => (await request<{ players: ApprovedPlayer[] }>(`/tournaments/${encodeURIComponent(id)}/players`)).players,
     list: async () => (await request<{ tournaments: Tournament[] }>('/tournaments')).tournaments,
     listAdmin: async () => (await request<{ tournaments: Tournament[] }>('/tournaments/admin/all')).tournaments,
-    create: (value: Omit<Tournament, 'id' | 'createdAt'>) => request<{ tournament: Tournament }>('/tournaments', json('POST', value)),
+    create: (value: Omit<Tournament, 'id' | 'createdAt'>, requestKey?: string) => request<{ tournament: Tournament }>('/tournaments', creationJson(value, requestKey)),
     update: (id: string, value: Partial<Tournament>) => request<{ tournament: Tournament }>(`/tournaments/${encodeURIComponent(id)}`, json('PUT', value)),
     setStatus: (id: string, status: Tournament['status']) => request<{ tournament: Tournament }>(`/tournaments/${encodeURIComponent(id)}/status`, json('PATCH', { status })),
     remove: (id: string) => request<unknown>(`/tournaments/${encodeURIComponent(id)}`, json('DELETE')),
@@ -184,14 +189,14 @@ export const emsApi = {
   products: {
     list: async () => (await request<{ merchandise: Merchandise[] }>('/products')).merchandise,
     listAdmin: async () => (await request<{ merchandise: Merchandise[] }>('/products/admin')).merchandise,
-    create: (value: Omit<Merchandise, 'id' | 'createdAt'>) => request<{ product: Merchandise }>('/products', json('POST', value)),
+    create: (value: Omit<Merchandise, 'id' | 'createdAt'>, requestKey?: string) => request<{ product: Merchandise }>('/products', creationJson(value, requestKey)),
     update: (id: string, value: Partial<Merchandise>) => request<{ product: Merchandise }>(`/products/${encodeURIComponent(id)}`, json('PUT', value)),
     archive: (id: string) => request<unknown>(`/products/${encodeURIComponent(id)}`, json('DELETE')),
   },
   singles: {
     list: async () => (await request<{ singles: Merchandise[] }>('/singles')).singles,
     listAdmin: async () => (await request<{ singles: Merchandise[] }>('/singles/admin')).singles,
-    create: (value: Omit<Merchandise, 'id' | 'createdAt'>) => request<{ single: Merchandise }>('/singles', json('POST', value)),
+    create: (value: Omit<Merchandise, 'id' | 'createdAt'>, requestKey?: string) => request<{ single: Merchandise }>('/singles', creationJson(value, requestKey)),
     update: (id: string, value: Partial<Merchandise>) => request<{ single: Merchandise }>(`/singles/${encodeURIComponent(id)}`, json('PUT', value)),
     archive: (id: string) => request<unknown>(`/singles/${encodeURIComponent(id)}`, json('DELETE')),
   },

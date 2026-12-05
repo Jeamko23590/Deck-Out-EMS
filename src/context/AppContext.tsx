@@ -68,7 +68,7 @@ interface AppContextValue {
   isFavorite: (id: string) => boolean
   toggleFavorite: (id: string) => void
   registerForTournament: (input: RegistrationInput) => Promise<ActionResult>
-  addTournament: (tournament: Omit<Tournament, 'id' | 'createdAt'>) => Promise<string>
+  addTournament: (tournament: Omit<Tournament, 'id' | 'createdAt'>, requestKey?: string) => Promise<string>
   updateTournament: (id: string, patch: Partial<Tournament>) => Promise<void>
   setTournamentStatus: (id: string, status: TournamentStatus) => Promise<ActionResult>
   unpublishTournament: (id: string) => Promise<ActionResult>
@@ -79,10 +79,10 @@ interface AppContextValue {
     registrationId: string,
     status: RegistrationStatus,
   ) => Promise<ActionResult>
-  addMerchandise: (item: Omit<Merchandise, 'id' | 'createdAt'>) => Promise<string>
+  addMerchandise: (item: Omit<Merchandise, 'id' | 'createdAt'>, requestKey?: string) => Promise<string>
   updateMerchandise: (id: string, patch: Partial<Merchandise>) => Promise<void>
   archiveMerchandise: (id: string) => Promise<void>
-  addSingle: (item: Omit<Merchandise, 'id' | 'createdAt'>) => Promise<string>
+  addSingle: (item: Omit<Merchandise, 'id' | 'createdAt'>, requestKey?: string) => Promise<string>
   updateSingle: (id: string, patch: Partial<Merchandise>) => Promise<void>
   archiveSingle: (id: string) => Promise<void>
   saveResult: (value: Omit<TournamentResult, 'id'>, id?: string) => Promise<void>
@@ -189,8 +189,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await reloadAdmin()
   }, [reloadAdmin])
 
-  const addTournament = useCallback(async (tournament: Omit<Tournament, 'id' | 'createdAt'>): Promise<string> => {
-    const { tournament: created } = await emsApi.tournaments.create(tournament)
+  const addTournament = useCallback(async (tournament: Omit<Tournament, 'id' | 'createdAt'>, requestKey?: string): Promise<string> => {
+    const { tournament: created } = await emsApi.tournaments.create(tournament, requestKey)
     // Creation has committed. A secondary catalog refresh must not invite another POST.
     commit({
       ...storeRef.current,
@@ -269,11 +269,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     catch (error) { return { ok: false, error: error instanceof Error ? error.message : 'Unable to update registration.' } }
   }, [acceptRegistrationReview])
 
-  const addMerchandise = useCallback(async (item: Omit<Merchandise, 'id' | 'createdAt'>): Promise<string> => {
-    const { product } = await emsApi.products.create(item)
-    await reloadAdmin()
+  const addMerchandise = useCallback(async (item: Omit<Merchandise, 'id' | 'createdAt'>, requestKey?: string): Promise<string> => {
+    const { product } = await emsApi.products.create(item, requestKey)
+    commit({ ...storeRef.current, merchandise: [...storeRef.current.merchandise.filter((entry) => entry.id !== product.id), product] })
+    try {
+      await reloadAdmin()
+    } catch {
+      console.warn('Product was created, but the admin catalog could not be refreshed.')
+    }
     return product.id
-  }, [reloadAdmin])
+  }, [commit, reloadAdmin])
 
   const updateMerchandise = useCallback(async (id: string, patch: Partial<Merchandise>) => {
     await emsApi.products.update(id, patch)
@@ -285,11 +290,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await reloadAdmin()
   }, [reloadAdmin])
 
-  const addSingle = useCallback(async (item: Omit<Merchandise, 'id' | 'createdAt'>): Promise<string> => {
-    const { single } = await emsApi.singles.create(item)
-    await reloadAdmin()
+  const addSingle = useCallback(async (item: Omit<Merchandise, 'id' | 'createdAt'>, requestKey?: string): Promise<string> => {
+    const { single } = await emsApi.singles.create(item, requestKey)
+    commit({ ...storeRef.current, singles: [...storeRef.current.singles.filter((entry) => entry.id !== single.id), single] })
+    try {
+      await reloadAdmin()
+    } catch {
+      console.warn('Single was created, but the admin catalog could not be refreshed.')
+    }
     return single.id
-  }, [reloadAdmin])
+  }, [commit, reloadAdmin])
 
   const updateSingle = useCallback(async (id: string, patch: Partial<Merchandise>) => {
     await emsApi.singles.update(id, patch)

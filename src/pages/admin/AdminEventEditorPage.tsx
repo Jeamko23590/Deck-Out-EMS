@@ -105,6 +105,7 @@ function AdminEventEditorForm() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saveError, setSaveError] = useState('')
   const savingRef = useRef(false)
+  const creationKey = useRef<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
   const update = <Key extends keyof EventForm>(key: Key, value: EventForm[Key]) => {
@@ -205,7 +206,8 @@ function AdminEventEditorForm() {
         navigate(`/admin/events/${existing.id}`)
         return
       }
-      const nextId = await addTournament(payload)
+      creationKey.current ??= crypto.randomUUID()
+      const nextId = await addTournament(payload, creationKey.current)
       navigate(`/admin/events/${nextId}`)
     } catch (cause) {
       setSaveError(cause instanceof Error ? cause.message : 'Unable to save this event.')
