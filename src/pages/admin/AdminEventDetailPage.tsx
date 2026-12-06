@@ -72,6 +72,8 @@ export function AdminEventDetailPage() {
   const eventRegistrations = registrations.filter(
     (registration) => registration.tournamentId === event.id,
   )
+  const eventResult = results.find((result) => result.tournamentId === event.id)
+  const hasRegistrationHistory = eventRegistrations.length > 0
   // datetime-local has no timezone; explicitly interpret these inputs as Philippine time.
   const fromTime = registeredFrom ? Date.parse(`${registeredFrom}+08:00`) : -Infinity
   const untilTime = registeredUntil ? Date.parse(`${registeredUntil}+08:00`) + 59_999 : Infinity
@@ -121,6 +123,13 @@ export function AdminEventDetailPage() {
   }
 
   const handleDelete = async () => {
+    setError('')
+    setFeedback('')
+    if (hasRegistrationHistory) {
+      setError('This event has registration history and cannot be deleted.')
+      setConfirmDelete(false)
+      return
+    }
     const result = await deleteTournament(event.id)
     if (!result.ok) {
       setError(result.error ?? 'Unable to delete event.')
@@ -208,7 +217,7 @@ export function AdminEventDetailPage() {
         </article>
       </section>
 
-      <AdminEventResults key={event.id} event={event} registrations={eventRegistrations} existing={results.find((result) => result.tournamentId === event.id)} />
+      <AdminEventResults key={event.id} event={event} registrations={eventRegistrations} existing={eventResult} />
 
       <div className="admin-grid">
         <section className="admin-panel admin-panel--wide">
@@ -466,12 +475,13 @@ export function AdminEventDetailPage() {
             </div>
             {confirmDelete ? (
               <div className="admin-confirm">
-                <p>Permanently delete this event?</p>
+                <p>Permanently delete this event and all its saved results? Its results will also be removed from rankings and Elo calculations. This cannot be undone.</p>
                 <div>
                   <button
                     type="button"
                     className="btn btn--danger btn--small"
                     onClick={handleDelete}
+                    disabled={hasRegistrationHistory}
                   >
                     Delete permanently
                   </button>
@@ -487,12 +497,13 @@ export function AdminEventDetailPage() {
             ) : (
               <>
                 <p className="admin-panel__copy">
-                  Events with registration history cannot be deleted. Cancel them instead.
+                  Deleting an event also deletes its saved results and removes their contribution to rankings. Events with registration history cannot be deleted.
                 </p>
                 <button
                   type="button"
                   className="btn btn--ghost btn--small"
                   onClick={() => setConfirmDelete(true)}
+                  disabled={hasRegistrationHistory}
                 >
                   Delete event
                 </button>
