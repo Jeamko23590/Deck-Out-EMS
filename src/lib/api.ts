@@ -79,6 +79,28 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 async function fetchRequest<T>(path: string, init: RequestInit, token: string | null): Promise<T> {
+  // Bound reads without encouraging retries of writes that may have committed.
+  if (!['GET', 'HEAD'].includes((init.method || 'GET').toUpperCase())) {
+    return fetchResponse<T>(path, init, token)
+  }
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  let timedOut = false
+  if (init.signal?.aborted) abort()
+  else init.signal?.addEventListener('abort', abort, { once: true })
+  const timer = window.setTimeout(() => { timedOut = true; controller.abort() }, 30_000)
+  try {
+    return await fetchResponse<T>(path, { ...init, signal: controller.signal }, token)
+  } catch (cause) {
+    if (timedOut) throw new ApiError('The server is taking too long to respond. Please try again.', 0)
+    throw cause
+  } finally {
+    window.clearTimeout(timer)
+    init.signal?.removeEventListener('abort', abort)
+  }
+}
+
+async function fetchResponse<T>(path: string, init: RequestInit, token: string | null): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
@@ -90,7 +112,10 @@ async function fetchRequest<T>(path: string, init: RequestInit, token: string | 
   }).catch(() => {
     throw new ApiError('Cannot reach the server. Check your connection and try again.', 0)
   })
-  const envelope = await response.json().catch(() => ({})) as ApiEnvelope<T>
+  const envelope = await response.json().catch((cause: unknown) => {
+    if (init.signal?.aborted) throw cause
+    return {}
+  }) as ApiEnvelope<T>
   if (!response.ok || envelope.success === false) {
     let message = envelope.message || envelope.error || 'Unable to complete this request. Please try again.'
     let retryAfterSeconds: number | undefined

@@ -24,6 +24,7 @@ import { isRegistrationOpen } from '../lib/events'
 import { ApiError, authTokenKey, emsApi, type AdminReportStats } from '../lib/api'
 import { clearMerchandiseReportCache } from '../lib/merchandiseReportCache'
 import { useScheduledTournaments } from '../hooks/useScheduledTournaments'
+import { LoadingState } from '../components/ui/LoadingState'
 
 interface AppStore {
   dashboardStats?: AdminReportStats
@@ -94,6 +95,17 @@ interface AppContextValue {
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
+const PageDataContext = createContext({ loading: true, error: '', retry: () => {} })
+
+export function PageDataBoundary({ children }: { children: ReactNode }) {
+  const { loading, error, retry } = useContext(PageDataContext)
+  if (error) return <div className="container page-data-state" role="alert">
+    <h1>Unable to load this page</h1><p>{error}</p>
+    <button className="btn btn--primary" type="button" onClick={retry}>Try again</button>
+  </div>
+  if (loading) return <div className="container page-data-state"><LoadingState /></div>
+  return children
+}
 
 const initialStore = (): AppStore => ({ tournaments: [], registrations: [], favorites: [], merchandise: [], singles: [], results: [], leaderboard: [] })
 
@@ -145,7 +157,7 @@ async function loadPageData(path: string, admin: boolean): Promise<Partial<AppSt
 export function AppProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const [loadedKey, setLoadedKey] = useState('')
-  const [loadError, setLoadError] = useState('')
+  const [loadError, setLoadError] = useState({ key: '', message: '' })
   const [loadRevision, setLoadRevision] = useState(0)
   const [store, setStore] = useState<AppStore>(initialStore)
   const storeRef = useRef(store)
@@ -177,15 +189,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => { active = false }
   }, [commit])
 
-  const pageKey = `${pathname}:${isAdmin}:${authLoading}`
+  const pageKey = `${pathname}:${isAdmin}:${authLoading}:${loadRevision}`
   useEffect(() => {
     if (authLoading) return
     let active = true
-    setLoadError('')
+    setLoadError({ key: '', message: '' })
     loadPageData(pathname, isAdmin).then((data) => {
       if (active) { commit({ ...storeRef.current, ...data }); setLoadedKey(pageKey) }
     }).catch((cause: unknown) => {
-      if (active) setLoadError(cause instanceof Error ? cause.message : 'Unable to load this page.')
+      if (active) setLoadError({ key: pageKey, message: cause instanceof Error ? cause.message : 'Unable to load this page.' })
     })
     return () => { active = false }
   }, [pathname, isAdmin, authLoading, pageKey, loadRevision, commit])
@@ -443,9 +455,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ],
   )
 
-  return <AppContext.Provider value={value}>{loadError
-    ? <main className="container" role="alert"><p>{loadError}</p><button type="button" onClick={() => setLoadRevision((value) => value + 1)}>Retry page</button></main>
-    : authLoading || loadedKey !== pageKey ? <main className="container" role="status"><p>Loading...</p></main> : children}</AppContext.Provider>
+  return <AppContext.Provider value={value}>
+    <PageDataContext.Provider value={{
+      loading: authLoading || loadedKey !== pageKey,
+      error: loadError.key === pageKey ? loadError.message : '',
+      retry: () => setLoadRevision((value) => value + 1),
+    }}>{children}</PageDataContext.Provider>
+  </AppContext.Provider>
 }
 
 export function useApp(): AppContextValue {

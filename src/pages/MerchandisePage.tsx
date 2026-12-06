@@ -5,6 +5,7 @@ import { useShopCatalog } from '../hooks/useShopCatalog'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { formatCurrency } from '../lib/format'
 import { Modal } from '../components/ui/Modal'
+import { LoadingState } from '../components/ui/LoadingState'
 import { ProductGallery } from '../components/ProductGallery'
 import { ProductDescription } from '../components/ProductDescription'
 import { productPhotos, productThumbnail } from '../lib/productPhotos'
@@ -169,7 +170,8 @@ export function MerchandisePage() {
           <div className="merch-filters" aria-label={section === 'singles' ? 'Filter singles by card game' : 'Merchandise categories'}>
             {categories.map((item) => <button key={item} type="button" className={`merch-filter ${category === item ? 'is-active' : ''}`} aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</button>)}
           </div>
-          {items.length ? <div className="merch-grid">
+          {catalog.loading && !items.length && <LoadingState label="Loading products..." cards={6} />}
+          {items.length ? <div className="merch-grid" aria-busy={catalog.loading}>
             {items.map((item) => <article className={`merch-card ${section === 'singles' ? 'merch-card--single' : ''}`} key={item.id}>
               <button type="button" className="merch-card__image-wrap product-photo-trigger" onClick={() => setSelectedProduct(item)} aria-label={`View photos and details of ${item.name}`} aria-haspopup="dialog">
                 {productPhotos(item)[0] ? <img src={productThumbnail(productPhotos(item)[0])} onError={(event) => { if (!event.currentTarget.dataset.fallback) { event.currentTarget.dataset.fallback = 'true'; event.currentTarget.src = productPhotos(item)[0] } }} alt={item.name} loading="lazy" /> : <span className="merch-card__placeholder">DO</span>}
@@ -191,7 +193,7 @@ export function MerchandisePage() {
           <div className="merch-pagination" ref={catalog.sentinel}>
             <p role="status">{catalog.loading ? 'Loading products…' : `${items.length} of ${catalog.total} products shown`}</p>
             {catalog.error ? <><p role="alert">{catalog.error}</p><button className="btn btn--secondary" type="button" onClick={catalog.retry}>Try again</button></>
-              : catalog.nextOffset !== null && <button className="btn btn--secondary" type="button" disabled={catalog.loading} onClick={catalog.loadMore}>Load more</button>}
+              : catalog.nextOffset !== null && <button className="btn btn--secondary" type="button" disabled={catalog.loading} onClick={catalog.loadMore}>{catalog.loading ? 'Loading...' : 'Load more'}</button>}
           </div>
           <p className="merch-note">Orders are for cafe pickup. Payments and stock are confirmed by staff before collection.</p>
         </div>

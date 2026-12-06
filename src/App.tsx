@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { Header } from './components/Header'
 import { Footer } from './components/Footer'
-import { AppProvider } from './context/AppContext'
+import { AppProvider, PageDataBoundary } from './context/AppContext'
 import { HomePage } from './pages/HomePage'
 import { GamesPage } from './pages/GamesPage'
 import { MoreGamesPage } from './pages/MoreGamesPage'
@@ -54,6 +54,7 @@ function AppShell() {
       )}
 
       {isAdmin ? (
+        <PageDataBoundary>
         <Routes>
           <Route path="/admin/login" element={<AdminLoginPage />} />
           <Route path="/admin" element={<AdminLayout />}>
@@ -70,9 +71,11 @@ function AppShell() {
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
+        </PageDataBoundary>
       ) : (
         <>
           <main id="main">
+            <PageDataBoundary>
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/games" element={<GamesPage />} />
@@ -84,6 +87,7 @@ function AppShell() {
               <Route path="/merchandise" element={<MerchandisePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
+            </PageDataBoundary>
           </main>
           <Footer />
         </>

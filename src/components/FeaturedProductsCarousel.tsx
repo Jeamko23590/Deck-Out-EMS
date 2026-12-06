@@ -5,6 +5,7 @@ import { productPhotos, productThumbnail } from '../lib/productPhotos'
 import type { Merchandise } from '../types'
 import { ArrowLink } from './ui/EmptyState'
 import { SectionHeader } from './ui/SectionHeader'
+import { LoadingState } from './ui/LoadingState'
 import '../styles/featured-products.css'
 
 type CatalogProduct = Merchandise & { catalogSection: 'merch' | 'singles' }
@@ -19,6 +20,8 @@ export function FeaturedProductsCarousel() {
   const refresh = useCallback(async () => {
     if (loadingRef.current) return
     loadingRef.current = true
+    setLoading(true)
+    setError('')
     try {
       const [merchandise, singles] = await Promise.all([
         fetchCatalog({ section: 'merch', featured: 'true', limit: 12 }),
@@ -99,8 +102,8 @@ export function FeaturedProductsCarousel() {
             action={<ArrowLink to="/merchandise" label="Shop all products" />}
           />
         </div>
-        {loading ? (
-          <p className="featured-products__message" role="status">Loading featured products…</p>
+        {loading && !products.length ? (
+          <LoadingState label="Loading featured products..." />
         ) : error && !products.length ? (
           <div className="featured-products__message" role="status">
             <span>{error}</span>
