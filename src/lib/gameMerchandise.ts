@@ -17,8 +17,9 @@ const normalizeGameName = (value: string): string => value
   .replace(/[^a-z0-9]/g, '')
   .replace(/(?:tradingcardgame|tcg)$/, '')
 
+export const merchandiseGameNames = (game: Game): string[] => [game.slug, game.name, game.shortName, ...(aliases[game.slug] ?? [])].map(normalizeGameName)
+
 export function merchandiseMatchesGame(item: Merchandise, game: Game): boolean {
-  const names = [game.slug, game.name, game.shortName, ...(aliases[game.slug] ?? [])]
-    .map(normalizeGameName)
+  const names = merchandiseGameNames(game)
   return [item.category, item.game].some((value) => value ? names.includes(normalizeGameName(value)) : false)
 }

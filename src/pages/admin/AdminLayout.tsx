@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { emsApi } from '../../lib/api'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { BrandLogo } from '../../components/BrandLogo'
 import { useApp } from '../../context/AppContext'
@@ -15,6 +17,14 @@ const navigation: { to: string; label: string; end: boolean; eyebrow: string; ad
 export function AdminLayout() {
   const { isAdmin, emsRole, authLoading, logout, registrations } = useApp()
   const location = useLocation()
+  const [pendingPayments, setPendingPayments] = useState(0)
+  useEffect(() => {
+    if (!isAdmin) return
+    let active = true
+    emsApi.admin.stats().then((stats) => { if (active) setPendingPayments(stats.registrations.pending_payments) })
+      .catch(() => { if (active) setPendingPayments(0) })
+    return () => { active = false }
+  }, [isAdmin, location.pathname, registrations])
 
   if (authLoading) {
     return <main id="main" className="admin-content"><p className="eyebrow">Checking administrator session…</p></main>
@@ -22,10 +32,6 @@ export function AdminLayout() {
   if (!isAdmin) {
     return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />
   }
-
-  const pendingPayments = registrations.filter(
-    (registration) => registration.payment.status === 'pending',
-  ).length
 
   return (
     <div className="admin-shell">

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchCatalog } from '../lib/api'
-import { productPhotos } from '../lib/productPhotos'
+import { productPhotos, productThumbnail } from '../lib/productPhotos'
 import type { Merchandise } from '../types'
 import { ArrowLink } from './ui/EmptyState'
 import { SectionHeader } from './ui/SectionHeader'
@@ -76,7 +76,7 @@ export function FeaturedProductsCarousel() {
         tabIndex={duplicate ? -1 : undefined}
         aria-hidden={duplicate || undefined}
       >
-        {image ? <img src={image} alt={item.name} loading="lazy" /> : <span className="featured-product__placeholder" aria-hidden="true">DO</span>}
+        {image ? <img src={productThumbnail(image)} onError={(event) => { if (!event.currentTarget.dataset.fallback) { event.currentTarget.dataset.fallback = 'true'; event.currentTarget.src = image } }} alt={item.name} loading="lazy" /> : <span className="featured-product__placeholder" aria-hidden="true">DO</span>}
         {visibleTags.length > 0 && (
           <span className="featured-product__tags" aria-label="Product tags">
             {visibleTags.map((tag) => <span key={tag}>{tag}</span>)}

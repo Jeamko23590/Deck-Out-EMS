@@ -6,7 +6,7 @@ import { clearMerchandiseReportCache, readMerchandiseReport } from './merchandis
 const configuredApiBase = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '')
 const API_BASE = /\/api$/i.test(configuredApiBase) ? configuredApiBase : `${configuredApiBase}/api`
 const TOKEN_KEY = 'deckout-ems-token-v1'
-const PUBLIC_CACHED_PATHS = new Set(['/tournaments', '/products', '/singles', '/results', '/leaderboard'])
+const PUBLIC_CACHED_PATHS = new Set(['/tournaments', '/products', '/singles', '/results', '/leaderboard', '/tournaments/featured?limit=12', '/results?summary=true&limit=3', '/leaderboard?limit=6', '/results?summary=true'])
 let cacheToken: string | null = null
 
 interface ApiEnvelope<T> {
@@ -139,14 +139,19 @@ export interface CatalogPage {
   nextOffset: number | null
 }
 
-export function fetchCatalog(options: { section: 'merch' | 'singles'; offset?: number; limit?: number; q?: string; category?: string; sort?: string; featured?: string; id?: string }, signal?: AbortSignal) {
+export function fetchCatalog(options: { section: 'merch' | 'singles'; offset?: number; limit?: number; q?: string; category?: string; sort?: string; featured?: string; id?: string; gameNames?: string }, signal?: AbortSignal) {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(options)) if (value !== undefined && value !== '') params.set(key, String(value))
   return request<CatalogPage>(`/catalog?${params}`, { signal })
 }
 
+export interface RegistrationPage { registrations: Registration[]; total: number; stats: { total: number; pending: number; rejected: number; verified: number } }
+export interface AdminCatalogPage { items: Merchandise[]; total: number; allTotal: number; categories: string[]; games: string[] }
 export const emsApi = {
+  catalogAdmin: (params: URLSearchParams, signal?: AbortSignal) => request<AdminCatalogPage>(`/catalog/admin?${params}`, { signal }),
   orders: {
+    get: async (id: string, signal?: AbortSignal) => (await request<{ order: ShopOrder }>(`/orders/${encodeURIComponent(id)}`, { signal })).order,
+    page: (params: URLSearchParams, signal?: AbortSignal) => request<{ orders: ShopOrder[]; total: number; stats: RegistrationPage['stats'] }>(`/orders?${params}`, { signal }),
     create: (value: CreateOrderInput) => request<{ order: OrderReceipt }>('/orders', json('POST', value)),
     list: async () => (await request<{ orders: ShopOrder[] }>('/orders')).orders,
     review: (id: string, action: OrderAction, note: string) => request<{ order: ShopOrder }>(`/orders/${encodeURIComponent(id)}/review`, json('PATCH', { action, note })),
@@ -158,6 +163,8 @@ export const emsApi = {
     changePassword: (currentPassword: string, newPassword: string) => request<unknown>('/auth/password', json('PUT', { currentPassword, newPassword })),
   },
   tournaments: {
+    getAdmin: async (id: string) => (await request<{ tournament: Tournament }>(`/tournaments/admin/${encodeURIComponent(id)}`)).tournament,
+    featured: async () => (await request<{ tournaments: Tournament[] }>('/tournaments/featured?limit=12')).tournaments,
     get: async (id: string) => (await request<{ tournament: Tournament }>(`/tournaments/${encodeURIComponent(id)}`)).tournament,
     approvedPlayers: async (id: string) => (await request<{ players: ApprovedPlayer[] }>(`/tournaments/${encodeURIComponent(id)}/players`)).players,
     list: async () => (await request<{ tournaments: Tournament[] }>('/tournaments')).tournaments,
@@ -168,18 +175,26 @@ export const emsApi = {
     remove: (id: string) => request<unknown>(`/tournaments/${encodeURIComponent(id)}`, json('DELETE')),
   },
   registrations: {
+    forTournament: async (id: string) => (await request<{ registrations: Registration[] }>(`/registrations/tournament/${encodeURIComponent(id)}`)).registrations,
+    page: (params: URLSearchParams, signal?: AbortSignal) => request<RegistrationPage>(`/registrations?${params}`, { signal }),
+    summary: async (id: string, signal?: AbortSignal) => (await request<{ registration: Registration }>(`/registrations/${encodeURIComponent(id)}?summary=true`, { signal })).registration,
+    get: async (id: string, signal?: AbortSignal) => (await request<{ registration: Registration }>(`/registrations/${encodeURIComponent(id)}`, { signal })).registration,
     listAdmin: async () => (await request<{ registrations: Registration[] }>('/registrations')).registrations,
     create: (value: { tournamentId: string; name: string; email: string; tag: string; method: PaymentMethod; reference: string; paymentProof: string; note?: string; entryFeeOptionId?: string; expectedEntryFee?: number }) => request<{ registration: Registration }>('/registrations', json('POST', value)),
     reviewPayment: (id: string, status: PaymentStatus, note: string) => request<{ registration: Registration }>(`/registrations/${encodeURIComponent(id)}/payment`, json('PATCH', { paymentStatus: status, note })),
     setStatus: (id: string, registrationStatus: Registration['registrationStatus']) => request<{ registration: Registration }>(`/registrations/${encodeURIComponent(id)}/status`, json('PATCH', { registrationStatus })),
   },
   results: {
+    byTournament: async (id: string, signal?: AbortSignal, summary = false) => (await request<{ result: TournamentResult }>(`/results/tournament/${encodeURIComponent(id)}${summary ? '?summary=true' : ''}`, { signal })).result,
+    get: async (id: string, signal?: AbortSignal) => (await request<{ result: TournamentResult }>(`/results/${encodeURIComponent(id)}`, { signal })).result,
+    summaries: async (limit?: number) => (await request<{ results: TournamentResult[] }>(`/results?summary=true${limit ? `&limit=${limit}` : ''}`)).results,
     list: async () => (await request<{ results: TournamentResult[] }>('/results')).results,
     create: (value: Omit<TournamentResult, 'id'>) => request<{ result: TournamentResult }>('/results', json('POST', value)),
     update: (id: string, value: Partial<TournamentResult>) => request<{ result: TournamentResult }>(`/results/${encodeURIComponent(id)}`, json('PUT', value)),
     remove: (id: string) => request<unknown>(`/results/${encodeURIComponent(id)}`, json('DELETE')),
   },
   leaderboard: {
+    preview: async () => (await request<{ leaderboard: LeaderboardEntry[] }>('/leaderboard?limit=6')).leaderboard,
     history: async (resultId: string) => (await request<{ history: EloHistoryEntry[] }>(`/leaderboard/history?resultId=${encodeURIComponent(resultId)}`)).history,
     list: async () => (await request<{ leaderboard: LeaderboardEntry[] }>('/leaderboard')).leaderboard,
     create: (value: Omit<LeaderboardEntry, 'id' | 'rank'>) => request<{ entry: LeaderboardEntry }>('/leaderboard', json('POST', value)),

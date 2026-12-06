@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { emsApi } from '../lib/api'
 
 export function PaymentProofUpload({ value, onChange, disabled = false }: {
   value: string
@@ -47,12 +48,32 @@ export function PaymentProofUpload({ value, onChange, disabled = false }: {
   </div>
 }
 
-export function PaymentProofReview({ value }: { value?: string }) {
+export function PaymentProofReview({ value, registrationId, orderId }: { value?: string; registrationId?: string; orderId?: string }) {
+  const [proof, setProof] = useState(value)
+  const [loading, setLoading] = useState(Boolean(registrationId || orderId))
+  const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    setProof(value)
+    setError('')
+    if (!registrationId && !orderId) { setLoading(false); return }
+    const controller = new AbortController()
+    setLoading(true)
+    void (orderId ? emsApi.orders.get(orderId, controller.signal).then((order) => order.paymentProof)
+      : emsApi.registrations.get(registrationId!, controller.signal).then((registration) => registration.payment.paymentProof)).then((source) => {
+      if (!controller.signal.aborted) setProof(source)
+    }).catch((cause: unknown) => {
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Unable to load screenshot.')
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [registrationId, orderId, value, revision])
+  if (loading) return <p role="status">Loading payment screenshot...</p>
+  if (error) return <div role="alert">{error} <button type="button" onClick={() => setRevision((value) => value + 1)}>Retry screenshot</button></div>
   return <section>
     <h3>Payment screenshot</h3>
-    {value ? <>
-      <img src={value} alt="Customer payment screenshot for verification" style={{ display: 'block', maxWidth: '100%', maxHeight: 560, objectFit: 'contain' }} />
-      <a href={value} download="payment-screenshot" className="text-btn">Download screenshot</a>
+    {proof ? <>
+      <img src={proof} alt="Customer payment screenshot for verification" style={{ display: 'block', maxWidth: '100%', maxHeight: 560, objectFit: 'contain' }} />
+      <a href={proof} download="payment-screenshot" className="text-btn">Download screenshot</a>
     </> : <p>No screenshot was attached to this existing payment.</p>}
   </section>
 }

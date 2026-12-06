@@ -1,5 +1,5 @@
 import { PaymentProofReview } from '../../components/PaymentProof'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Modal } from '../../components/ui/Modal'
 import { useApp } from '../../context/AppContext'
@@ -11,7 +11,8 @@ import {
   registrationStatusLabel,
   statusLabel,
 } from '../../lib/format'
-import type { PaymentStatus } from '../../types'
+import { emsApi, type RegistrationPage } from '../../lib/api'
+import type { Registration, PaymentStatus } from '../../types'
 
 const paymentFilters: Array<PaymentStatus | 'all'> = [
   'all',
@@ -23,7 +24,7 @@ const paymentFilters: Array<PaymentStatus | 'all'> = [
 
 export function AdminPaymentsPage() {
   usePageTitle('Event Payments')
-  const { registrations, tournaments, reviewPayment, setRegistrationStatus, refreshEventPayments } = useApp()
+  const { tournaments, reviewPayment, setRegistrationStatus } = useApp()
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const rawStatus = params.get('status')
@@ -43,25 +44,45 @@ export function AdminPaymentsPage() {
   const [busy, setBusy] = useState(false)
   const reviewing = useRef(false)
 
+  const page = Math.min(40001, Math.max(1, Math.floor(Number(params.get('page')) || 1)))
+  const [ledger, setLedger] = useState<RegistrationPage>({ registrations: [], total: 0, stats: { total: 0, pending: 0, rejected: 0, verified: 0 } })
+  const [detailRevision, setDetailRevision] = useState(0)
+  const [selected, setSelected] = useState<Registration | undefined>()
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
     setLoadError('')
-    refreshEventPayments(controller.signal)
-      .catch((cause: unknown) => {
-        if (!controller.signal.aborted) setLoadError(cause instanceof Error ? cause.message : 'Unable to load event payments.')
-      })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    const timer = window.setTimeout(() => {
+      emsApi.registrations.page(new URLSearchParams({ limit: '25', offset: String((page - 1) * 25), q: query.trim(), status }), controller.signal)
+        .then((value) => {
+          if (controller.signal.aborted) return
+          setLedger(value)
+          const last = Math.max(1, Math.ceil(value.total / 25))
+          if (page > last) setParams((current) => { const next = new URLSearchParams(current); next.set('page', String(last)); return next }, { replace: true })
+        })
+        .catch((cause: unknown) => { if (!controller.signal.aborted) setLoadError(cause instanceof Error ? cause.message : 'Unable to load payments.') })
+        .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    }, 300)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [revision, page, query, status])
+  useEffect(() => {
+    const controller = new AbortController()
+    setSelected(undefined)
+    setActionError('')
+    if (selectedId) emsApi.registrations.summary(selectedId, controller.signal).then((value) => {
+      if (!controller.signal.aborted) setSelected(value)
+    }).catch((cause: unknown) => {
+      if (!controller.signal.aborted) setActionError(cause instanceof Error ? cause.message : 'Unable to load registration.')
+    })
     return () => controller.abort()
-  }, [revision, refreshEventPayments])
-
-  const selected = registrations.find((registration) => registration.id === selectedId)
+  }, [selectedId, detailRevision])
   const selectedEvent = selected
     ? tournaments.find((event) => event.id === selected.tournamentId)
     : undefined
 
   const update = (key: string, value: string, fallback = '') => {
     const next = new URLSearchParams(params)
+    if (key !== 'page') next.delete('page')
     if (!value || value === fallback) next.delete(key)
     else next.set(key, value)
     setParams(next, { replace: true })
@@ -83,40 +104,10 @@ export function AdminPaymentsPage() {
     setParams(next, { replace: true })
   }
 
-  const rows = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    return [...registrations]
-      .filter((registration) => {
-        if (status !== 'all' && registration.payment.status !== status) return false
-        if (!needle) return true
-        const event = tournaments.find((item) => item.id === registration.tournamentId)
-        return [
-          registration.playerName,
-          registration.email,
-          registration.tag,
-          registration.payment.reference,
-          event?.title ?? '',
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(needle)
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.payment.submittedAt).getTime() -
-          new Date(a.payment.submittedAt).getTime(),
-      )
-  }, [registrations, tournaments, status, query])
-
-  const pendingCount = registrations.filter(
-    (registration) => registration.payment.status === 'pending',
-  ).length
-  const verifiedTotal = registrations
-    .filter((registration) => registration.payment.status === 'verified')
-    .reduce((total, registration) => total + registration.entryFee, 0)
-  const rejectedCount = registrations.filter(
-    (registration) => registration.payment.status === 'rejected',
-  ).length
+  const rows = ledger.registrations
+  const pendingCount = ledger.stats.pending
+  const verifiedTotal = ledger.stats.verified
+  const rejectedCount = ledger.stats.rejected
 
   const applyPaymentAction = async (nextStatus: PaymentStatus) => {
     if (!selected || reviewing.current || loading || loadError) return
@@ -135,6 +126,8 @@ export function AdminPaymentsPage() {
       setActionError(result.error ?? 'Unable to update payment.')
       return
     }
+    if (result.registration) setSelected(result.registration)
+    setRevision((value) => value + 1)
     setActionError('')
     setActionFeedback(`Payment marked ${paymentStatusLabel[nextStatus].toLowerCase()}. ${result.warning ?? ''}`.trim())
     setNote('')
@@ -153,6 +146,8 @@ export function AdminPaymentsPage() {
       setActionError(result.error ?? 'Unable to update seat.')
       return
     }
+    if (result.registration) setSelected(result.registration)
+    setRevision((value) => value + 1)
     setActionError('')
     setActionFeedback(`Seat updated to ${nextStatus}. ${result.warning ?? ''}`.trim())
   }
@@ -189,7 +184,7 @@ export function AdminPaymentsPage() {
         </article>
         <article className="admin-stat">
           <span className="admin-stat__label">All records</span>
-          <strong>{loading || loadError ? '—' : String(registrations.length).padStart(2, '0')}</strong>
+          <strong>{loading || loadError ? '—' : String(ledger.stats.total).padStart(2, '0')}</strong>
           <span className="admin-stat__meta">Registrations</span>
         </article>
       </section>
@@ -223,7 +218,7 @@ export function AdminPaymentsPage() {
         </label>
         <button type="button" className="btn btn--ghost btn--small" disabled={loading || busy} onClick={() => { setLoading(true); setRevision((value) => value + 1) }}>Refresh event payments</button>
         {!loading && !loadError && <span className="admin-toolbar__count">
-          {rows.length} {rows.length === 1 ? 'record' : 'records'}
+          {ledger.total} {ledger.total === 1 ? 'record' : 'records'}
         </span>}
       </div>
 
@@ -307,6 +302,14 @@ export function AdminPaymentsPage() {
         )}
       </section>
 
+      <nav className="merch-catalog-pagination" aria-label="Payment pages">
+        <button type="button" disabled={loading || busy || page <= 1} onClick={() => update('page', String(page - 1))}>Previous</button>
+        <span>Page {page} of {Math.max(1, Math.ceil(ledger.total / 25))}</span>
+        <button type="button" disabled={loading || busy || page * 25 >= ledger.total} onClick={() => update('page', String(page + 1))}>Next</button>
+      </nav>
+      {selectedId && !selected && <div role={actionError ? 'alert' : 'status'}>
+        {actionError || 'Loading registration...'} {actionError && <button type="button" onClick={() => setDetailRevision((value) => value + 1)}>Retry</button>} <button type="button" onClick={closeReview}>Close</button>
+      </div>}
       <Modal
         open={Boolean(selected)}
         onClose={closeReview}
@@ -370,7 +373,7 @@ export function AdminPaymentsPage() {
               </div>
             </dl>
 
-            <PaymentProofReview value={selected.payment.paymentProof} />
+            <PaymentProofReview key={selected.id} registrationId={selected.id} />
 
             {selected.payment.note && (
               <div className="payment-review__note">

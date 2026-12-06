@@ -48,7 +48,7 @@ export function TournamentCollection({
         />
       )}
 
-      {resultId && <ResultsModal resultId={resultId} onClose={() => setResultId(null)} />}
+      {resultId && <ResultsModal byTournament resultId={resultId} onClose={() => setResultId(null)} />}
     </>
   )
 }

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Tournament } from '../types'
+import type { Tournament, TournamentResult } from '../types'
 import { gameBySlug } from '../data/games'
 import { formatCurrency, formatDate, formatDateTime, formatNumber, formatPrizePool, statusLabel } from '../lib/format'
 import { isRegistrationOpen, registrationStatusMessage, scheduledTournament } from '../lib/events'
-import { emsApi } from '../lib/api'
+import { ApiError, emsApi } from '../lib/api'
 import { Modal } from './ui/Modal'
 import { StatusBadge } from './ui/StatusBadge'
 import { LinkedText } from './ui/LinkedText'
@@ -20,7 +20,10 @@ interface Props {
 }
 
 export function TournamentDetailsModal({ tournament: selectedTournament, onClose, onResults }: Props) {
-  const { isFavorite, toggleFavorite, results } = useApp()
+  const { isFavorite, toggleFavorite } = useApp()
+  const [result, setResult] = useState<TournamentResult>()
+  const [resultError, setResultError] = useState('')
+  const [resultRevision, setResultRevision] = useState(0)
   const [latest, setLatest] = useState<Tournament | null>(null)
   const [loadError, setLoadError] = useState('')
   const [selectedFeeId, setSelectedFeeId] = useState('')
@@ -41,7 +44,17 @@ export function TournamentDetailsModal({ tournament: selectedTournament, onClose
   }, [selectedTournament.id])
   const game = gameBySlug(tournament.game)!
   const [mode, setMode] = useState<'overview' | 'register'>('overview')
-  const result = results.find((entry) => entry.tournamentId === tournament.id)
+  useEffect(() => {
+    const controller = new AbortController()
+    setResult(undefined)
+    setResultError('')
+    if (tournament.status === 'ended') emsApi.results.byTournament(tournament.id, controller.signal, true).then((value) => {
+      if (!controller.signal.aborted) setResult(value)
+    }).catch((cause: unknown) => {
+      if (!controller.signal.aborted && !(cause instanceof ApiError && cause.status === 404)) setResultError('Unable to load event results.')
+    })
+    return () => controller.abort()
+  }, [tournament.id, tournament.status, resultRevision])
   const saved = isFavorite(tournament.id)
 
 
@@ -132,6 +145,7 @@ export function TournamentDetailsModal({ tournament: selectedTournament, onClose
 
           <ApprovedPlayers tournamentId={tournament.id} />
 
+          {resultError && <p role="alert">{resultError} <button type="button" onClick={() => setResultRevision((value) => value + 1)}>Retry</button></p>}
           {tournament.status === 'ended' && result && (
             <div className="details__result">
               <div>

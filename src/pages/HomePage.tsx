@@ -43,7 +43,7 @@ export function HomePage() {
       if (refreshing) return
       refreshing = true
       try {
-        const events = await emsApi.tournaments.list()
+        const events = await emsApi.tournaments.featured()
         if (active) { setHomeEvents(events); setEventsError('') }
       } catch (cause) {
         if (active) setEventsError(cause instanceof Error ? cause.message : 'Unable to load featured events.')

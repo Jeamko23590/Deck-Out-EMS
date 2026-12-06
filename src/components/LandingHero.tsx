@@ -1,17 +1,22 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import '../styles/landing-hero.css'
 
 export function LandingHero() {
+  const [videoSource, setVideoSource] = useState<string>()
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
     const applyPreference = () => {
-      if (preference.matches) videoRef.current?.pause()
-      else void videoRef.current?.play().catch(() => {
+      const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+      if (preference.matches || connection?.saveData) { videoRef.current?.pause(); setVideoSource(undefined) }
+      else {
+        setVideoSource(`${import.meta.env.BASE_URL}images/categories/landing-hero-quality.mp4`)
+        void videoRef.current?.play().catch(() => {
         // Some browsers block background playback; leave the video paused.
       })
+      }
     }
     applyPreference()
     preference.addEventListener('change', applyPreference)
@@ -23,11 +28,13 @@ export function LandingHero() {
       <video
         ref={videoRef}
         className="landing-hero__image"
-        src={`${import.meta.env.BASE_URL}images/categories/landing-hero.mp4?v=3840-20261129`}
+        src={videoSource}
+        poster={`${import.meta.env.BASE_URL}images/categories/landing-hero-quality-poster.webp`}
+        autoPlay
         muted
         loop
         playsInline
-        preload="auto"
+        preload="none"
         aria-hidden="true"
         width={3840}
         height={1920}

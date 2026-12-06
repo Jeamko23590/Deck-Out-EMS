@@ -14,7 +14,7 @@ import type { Registration } from '../../types'
 
 export function AdminDashboardPage() {
   usePageTitle('Admin dashboard')
-  const { tournaments: storedTournaments, registrations } = useApp()
+  const { tournaments: storedTournaments, registrations, dashboardStats } = useApp()
   const tournaments = useScheduledTournaments(storedTournaments)
 
   const liveEvents = tournaments.filter((event) => event.status === 'live').length
@@ -22,12 +22,9 @@ export function AdminDashboardPage() {
   const pendingPayments = registrations.filter(
     (registration) => registration.payment.status === 'pending',
   )
-  const confirmedPlayers = registrations.filter(
-    (registration) => registration.registrationStatus === 'confirmed',
-  ).length
-  const verifiedRevenue = registrations
-    .filter((registration) => registration.payment.status === 'verified')
-    .reduce((total, registration) => total + registration.entryFee, 0)
+  const confirmedPlayers = dashboardStats?.registrations.confirmed ?? 0
+  const verifiedRevenue = dashboardStats?.verifiedRevenue ?? 0
+  const pendingCount = dashboardStats?.registrations.pending_payments ?? 0
   const nextEvents = sortTournaments(
     tournaments.filter((event) => event.status === 'live' || event.status === 'upcoming'),
   ).slice(0, 5)
@@ -57,9 +54,9 @@ export function AdminDashboardPage() {
           <strong>{String(liveEvents).padStart(2, '0')}</strong>
           <span className="admin-stat__meta">{upcomingEvents} upcoming on the calendar</span>
         </article>
-        <article className={`admin-stat ${pendingPayments.length > 0 ? 'admin-stat--alert' : ''}`}>
+        <article className={`admin-stat ${pendingCount > 0 ? 'admin-stat--alert' : ''}`}>
           <span className="admin-stat__label">Payments to review</span>
-          <strong>{String(pendingPayments.length).padStart(2, '0')}</strong>
+          <strong>{String(pendingCount).padStart(2, '0')}</strong>
           <span className="admin-stat__meta">Awaiting a reference check</span>
         </article>
         <article className="admin-stat">
@@ -70,7 +67,7 @@ export function AdminDashboardPage() {
         <article className="admin-stat">
           <span className="admin-stat__label">Confirmed players</span>
           <strong>{formatNumber(confirmedPlayers)}</strong>
-          <span className="admin-stat__meta">{registrations.length} total registrations</span>
+          <span className="admin-stat__meta">{dashboardStats?.registrations.total ?? 0} total registrations</span>
         </article>
       </section>
 

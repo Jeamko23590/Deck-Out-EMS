@@ -7,7 +7,7 @@ import { formatCurrency } from '../lib/format'
 import { Modal } from '../components/ui/Modal'
 import { ProductGallery } from '../components/ProductGallery'
 import { ProductDescription } from '../components/ProductDescription'
-import { productPhotos } from '../lib/productPhotos'
+import { productPhotos, productThumbnail } from '../lib/productPhotos'
 import '../styles/product-gallery.css'
 import '../styles/merchandise.css'
 import { ShopCheckout } from '../components/ShopCheckout'
@@ -94,7 +94,7 @@ export function MerchandisePage() {
   return (
     <div className="merch-page">
       <section className="merch-hero">
-        <img className="merch-hero__art" src={`${import.meta.env.BASE_URL}images/categories/merch-hero.webp`} alt="Decked Out black and yellow jerseys, displayed on their own and worn by two models" fetchPriority="high" width={1774} height={887} />
+        <img className="merch-hero__art" src={`${import.meta.env.BASE_URL}images/categories/merch-hero-quality.webp`} alt="Decked Out black and yellow jerseys, displayed on their own and worn by two models" fetchPriority="high" width={1774} height={887} />
         <div className="container merch-hero__inner">
           <div className="merch-hero__copy">
             <p className="eyebrow"><span className="eyebrow__bar" />The Decked Out shop</p>
@@ -172,8 +172,8 @@ export function MerchandisePage() {
           {items.length ? <div className="merch-grid">
             {items.map((item) => <article className={`merch-card ${section === 'singles' ? 'merch-card--single' : ''}`} key={item.id}>
               <button type="button" className="merch-card__image-wrap product-photo-trigger" onClick={() => setSelectedProduct(item)} aria-label={`View photos and details of ${item.name}`} aria-haspopup="dialog">
-                {productPhotos(item)[0] ? <img src={productPhotos(item)[0]} alt={item.name} loading="lazy" /> : <span className="merch-card__placeholder">DO</span>}
-                {productPhotos(item)[1] && <img className="product-photo-trigger__alternate" src={productPhotos(item)[1]} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = 'none' }} />}
+                {productPhotos(item)[0] ? <img src={productThumbnail(productPhotos(item)[0])} onError={(event) => { if (!event.currentTarget.dataset.fallback) { event.currentTarget.dataset.fallback = 'true'; event.currentTarget.src = productPhotos(item)[0] } }} alt={item.name} loading="lazy" /> : <span className="merch-card__placeholder">DO</span>}
+                {productPhotos(item)[1] && <img className="product-photo-trigger__alternate" src={productThumbnail(productPhotos(item)[1])} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = 'none' }} />}
                 <span className="product-photo-trigger__hint">View photos{productPhotos(item).length > 1 ? ` (${productPhotos(item).length})` : ''}</span>
                 <span className="merch-card__category">{section === 'singles' ? item.game : item.category || 'Merch'}</span>
               </button>

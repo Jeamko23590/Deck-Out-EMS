@@ -9,3 +9,15 @@ export function photoBudgetError(cover: string, additional: string[]): string | 
   }
   return null
 }
+
+// Only v2 uploads guarantee a paired thumbnail. Legacy and external URLs retain their original source.
+export function productThumbnail(source: string): string {
+  try {
+    const url = new URL(source)
+    if (/^https?:$/.test(url.protocol) && /\/catalog\/v2\/[0-9a-f-]+\.(jpeg|jpg|png|webp|gif)$/.test(url.pathname)) {
+      url.pathname += '.thumb.webp'
+      return url.href
+    }
+  } catch { /* Legacy data URLs have no thumbnail. */ }
+  return source
+}

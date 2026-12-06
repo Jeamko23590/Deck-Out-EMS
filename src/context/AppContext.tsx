@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import {
   createContext,
   useCallback,
@@ -20,11 +21,12 @@ import type {
   LeaderboardEntry,
 } from '../types'
 import { isRegistrationOpen } from '../lib/events'
-import { authTokenKey, emsApi } from '../lib/api'
+import { ApiError, authTokenKey, emsApi, type AdminReportStats } from '../lib/api'
 import { clearMerchandiseReportCache } from '../lib/merchandiseReportCache'
 import { useScheduledTournaments } from '../hooks/useScheduledTournaments'
 
 interface AppStore {
+  dashboardStats?: AdminReportStats
   tournaments: Tournament[]
   registrations: Registration[]
   favorites: string[]
@@ -55,6 +57,7 @@ export interface ActionResult {
 }
 
 interface AppContextValue {
+  dashboardStats?: AdminReportStats
   tournaments: Tournament[]
   registrations: Registration[]
   merchandise: Merchandise[]
@@ -94,7 +97,56 @@ const AppContext = createContext<AppContextValue | null>(null)
 
 const initialStore = (): AppStore => ({ tournaments: [], registrations: [], favorites: [], merchandise: [], singles: [], results: [], leaderboard: [] })
 
+async function loadPageData(path: string, admin: boolean): Promise<Partial<AppStore>> {
+  if (path.startsWith('/admin')) {
+    if (!admin || path === '/admin/login') return {}
+    if (path === '/admin') {
+      const [tournaments, dashboardStats, recent, pending] = await Promise.all([
+        emsApi.tournaments.listAdmin(), emsApi.admin.stats(),
+        emsApi.registrations.page(new URLSearchParams({ limit: '5' })),
+        emsApi.registrations.page(new URLSearchParams({ limit: '5', status: 'pending' })),
+      ])
+      return { tournaments, dashboardStats, registrations: [...new Map([...recent.registrations, ...pending.registrations].map((row) => [row.id, row])).values()] }
+    }
+    if (path.startsWith('/admin/events')) {
+      const eventId = /^\/admin\/events\/(\d+)(?:\/edit)?$/.exec(path)?.[1]
+      const detail = Boolean(eventId && !path.endsWith('/edit'))
+      const [tournaments, registrations, result] = await Promise.all([
+        eventId ? emsApi.tournaments.getAdmin(eventId).then((event) => [event]) : path.endsWith('/new') ? Promise.resolve([]) : emsApi.tournaments.listAdmin(),
+        detail ? emsApi.registrations.forTournament(eventId!) : Promise.resolve([]),
+        detail ? emsApi.results.byTournament(eventId!).catch((cause: unknown) => {
+          if (cause instanceof ApiError && cause.status === 404) return null
+          throw cause
+        }) : Promise.resolve(null),
+      ])
+      return { tournaments, registrations, results: result ? [result] : [] }
+    }
+    if (path === '/admin/payments') return { tournaments: await emsApi.tournaments.listAdmin() }
+    return {}
+  }
+  if (path === '/') {
+    const [tournaments, results, leaderboard] = await Promise.all([
+      emsApi.tournaments.featured(), emsApi.results.summaries(3), emsApi.leaderboard.preview(),
+    ])
+    return { tournaments, results, leaderboard }
+  }
+  if (path === '/results') return { results: await emsApi.results.summaries() }
+  if (path === '/rankings') return { leaderboard: await emsApi.leaderboard.list() }
+  if (path.startsWith('/games/') || path === '/games' || path === '/tournaments') {
+    const [tournaments, results, leaderboard] = await Promise.all([
+      emsApi.tournaments.list(), emsApi.results.summaries(),
+      path.startsWith('/games/') ? emsApi.leaderboard.list() : Promise.resolve([]),
+    ])
+    return { tournaments, results, leaderboard }
+  }
+  return {}
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  const [loadedKey, setLoadedKey] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const [loadRevision, setLoadRevision] = useState(0)
   const [store, setStore] = useState<AppStore>(initialStore)
   const storeRef = useRef(store)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -108,21 +160,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true
-    const load = async () => {
-      try {
-        const [remoteTournaments, results, leaderboard] = await Promise.all([emsApi.tournaments.list(), emsApi.results.list(), emsApi.leaderboard.list()])
-        if (active) commit({ ...storeRef.current, tournaments: remoteTournaments, results, leaderboard })
-      } catch (error) { console.error('Unable to load EMS catalog:', error) }
-    }
-    void load()
     const token = window.sessionStorage.getItem(authTokenKey)
     if (token) {
       emsApi.auth.me().then(async ({ user }) => {
         if (!active) return
         setIsAdmin(true)
         setEmsRole(user.role === 'admin' ? 'admin' : 'staff')
-        const [tournaments, registrations, merchandise, singles, results, leaderboard] = await Promise.all([emsApi.tournaments.listAdmin(), emsApi.registrations.listAdmin(), emsApi.products.listAdmin(), emsApi.singles.listAdmin(), emsApi.results.list(), emsApi.leaderboard.list()])
-        if (active) commit({ ...storeRef.current, tournaments, registrations, merchandise, singles, results, leaderboard })
       }).catch(() => {
         window.sessionStorage.removeItem(authTokenKey)
         setIsAdmin(false)
@@ -133,6 +176,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     return () => { active = false }
   }, [commit])
+
+  const pageKey = `${pathname}:${isAdmin}:${authLoading}`
+  useEffect(() => {
+    if (authLoading) return
+    let active = true
+    setLoadError('')
+    loadPageData(pathname, isAdmin).then((data) => {
+      if (active) { commit({ ...storeRef.current, ...data }); setLoadedKey(pageKey) }
+    }).catch((cause: unknown) => {
+      if (active) setLoadError(cause instanceof Error ? cause.message : 'Unable to load this page.')
+    })
+    return () => { active = false }
+  }, [pathname, isAdmin, authLoading, pageKey, loadRevision, commit])
 
   const toggleFavorite = useCallback(
     (id: string) => {
@@ -177,11 +233,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const reloadAdmin = useCallback(async () => {
-    const [tournaments, registrations, merchandise, singles, results, leaderboard] = await Promise.all([
-      emsApi.tournaments.listAdmin(), emsApi.registrations.listAdmin(), emsApi.products.listAdmin(), emsApi.singles.listAdmin(), emsApi.results.list(), emsApi.leaderboard.list(),
-    ])
-    commit({ ...storeRef.current, tournaments, registrations, merchandise, singles, results, leaderboard })
-  }, [commit])
+    const data = await loadPageData(pathname, true)
+    commit({ ...storeRef.current, ...data })
+  }, [commit, pathname])
 
   const saveResult = useCallback(async (value: Omit<TournamentResult, 'id'>, id?: string) => {
     if (id) await emsApi.results.update(id, value)
@@ -227,7 +281,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const unpublishTournament = useCallback(async (id: string): Promise<ActionResult> => setTournamentStatus(id, 'draft'), [setTournamentStatus])
 
   const deleteTournament = useCallback(async (id: string): Promise<ActionResult> => {
-    try { await emsApi.tournaments.remove(id); await reloadAdmin(); return { ok: true } }
+    try {
+      await emsApi.tournaments.remove(id)
+      commit({ ...storeRef.current, tournaments: storeRef.current.tournaments.filter((event) => event.id !== id), results: storeRef.current.results.filter((result) => result.tournamentId !== id) })
+      return { ok: true }
+    }
     catch (error) { return { ok: false, error: error instanceof Error ? error.message : 'Unable to delete event.' } }
   }, [reloadAdmin])
 
@@ -245,7 +303,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       : [registration, ...current.registrations] })
     // Seat changes affect event capacity. A failed follow-up read is not a failed save.
     try {
-      const tournaments = await emsApi.tournaments.listAdmin()
+      const tournament = await emsApi.tournaments.getAdmin(registration.tournamentId)
+      const tournaments = storeRef.current.tournaments.map((event) => event.id === tournament.id ? tournament : event)
       commit({ ...storeRef.current, tournaments })
       return { ok: true, registration }
     } catch {
@@ -272,49 +331,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addMerchandise = useCallback(async (item: Omit<Merchandise, 'id' | 'createdAt'>, requestKey?: string): Promise<string> => {
     const { product } = await emsApi.products.create(item, requestKey)
     commit({ ...storeRef.current, merchandise: [...storeRef.current.merchandise.filter((entry) => entry.id !== product.id), product] })
-    try {
-      await reloadAdmin()
-    } catch {
-      console.warn('Product was created, but the admin catalog could not be refreshed.')
-    }
     return product.id
   }, [commit, reloadAdmin])
 
   const updateMerchandise = useCallback(async (id: string, patch: Partial<Merchandise>) => {
     await emsApi.products.update(id, patch)
-    await reloadAdmin()
   }, [reloadAdmin])
 
   const archiveMerchandise = useCallback(async (id: string) => {
     await emsApi.products.archive(id)
-    await reloadAdmin()
   }, [reloadAdmin])
 
   const addSingle = useCallback(async (item: Omit<Merchandise, 'id' | 'createdAt'>, requestKey?: string): Promise<string> => {
     const { single } = await emsApi.singles.create(item, requestKey)
     commit({ ...storeRef.current, singles: [...storeRef.current.singles.filter((entry) => entry.id !== single.id), single] })
-    try {
-      await reloadAdmin()
-    } catch {
-      console.warn('Single was created, but the admin catalog could not be refreshed.')
-    }
     return single.id
   }, [commit, reloadAdmin])
 
   const updateSingle = useCallback(async (id: string, patch: Partial<Merchandise>) => {
     await emsApi.singles.update(id, patch)
-    await reloadAdmin()
   }, [reloadAdmin])
 
   const archiveSingle = useCallback(async (id: string) => {
     await emsApi.singles.archive(id)
-    await reloadAdmin()
   }, [reloadAdmin])
   const login = useCallback(async (email: string, password: string): Promise<boolean> => {
     try {
       const result = await emsApi.auth.login(email, password)
       window.sessionStorage.setItem(authTokenKey, result.token)
-      await reloadAdmin()
       setIsAdmin(true)
       setEmsRole(result.user.role === 'admin' ? 'admin' : 'staff')
       return true
@@ -330,6 +374,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     clearMerchandiseReportCache()
     setIsAdmin(false)
     setEmsRole(null)
+    commit(initialStore())
     try {
       window.sessionStorage.removeItem(authTokenKey)
     } catch {
@@ -339,6 +384,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppContextValue>(
     () => ({
+      dashboardStats: store.dashboardStats,
       tournaments: store.tournaments,
       registrations: store.registrations,
       merchandise: store.merchandise,
@@ -397,7 +443,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ],
   )
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
+  return <AppContext.Provider value={value}>{loadError
+    ? <main className="container" role="alert"><p>{loadError}</p><button type="button" onClick={() => setLoadRevision((value) => value + 1)}>Retry page</button></main>
+    : authLoading || loadedKey !== pageKey ? <main className="container" role="status"><p>Loading...</p></main> : children}</AppContext.Provider>
 }
 
 export function useApp(): AppContextValue {

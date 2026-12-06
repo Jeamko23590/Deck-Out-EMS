@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
 import { ProductPhotoEditor } from '../../components/ProductPhotoEditor'
-import { photoBudgetError } from '../../lib/productPhotos'
+import { photoBudgetError, productThumbnail } from '../../lib/productPhotos'
 import { useProductImageCrop } from '../../hooks/useProductImageCrop'
 import { Link } from 'react-router-dom'
+import { emsApi, type AdminCatalogPage } from '../../lib/api'
 import { useApp } from '../../context/AppContext'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { formatCurrency } from '../../lib/format'
@@ -31,7 +32,7 @@ const fromItem = (item: Merchandise): MerchandiseForm => ({ name: item.name, des
 
 export function AdminMerchandisePage() {
   usePageTitle('Admin merchandise')
-  const { merchandise, singles, emsRole, addMerchandise, updateMerchandise, archiveMerchandise, addSingle, updateSingle, archiveSingle } = useApp()
+  const { emsRole, addMerchandise, updateMerchandise, archiveMerchandise, addSingle, updateSingle, archiveSingle } = useApp()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingSection, setEditingSection] = useState<'merch' | 'singles' | null>(null)
   const [form, setForm] = useState<MerchandiseForm>(blankForm)
@@ -61,28 +62,33 @@ export function AdminMerchandisePage() {
   const [imageMode, setImageMode] = useState<'url' | 'upload'>('url')
   const [isDraggingImage, setIsDraggingImage] = useState(false)
   const imageInput = useRef<HTMLInputElement>(null)
-  const listings = useMemo(() => [...merchandise, ...singles], [merchandise, singles])
-  const categories = useMemo(() => [...new Set(listings.map((item) => item.category).filter(Boolean))], [listings])
-  const cardGames = useMemo(() => [...new Set(singles.map((item) => item.game).filter((game): game is string => Boolean(game)))], [singles])
-
-  const filteredListings = useMemo(() => {
-    const needle = search.trim().toLowerCase()
-    return listings.filter((item) => {
-      const section = item.section === 'singles' ? 'singles' : 'merch'
-      const text = [item.name, item.description, item.category, item.game, item.setName, item.cardNumber, item.rarity, item.condition, ...item.tags].join(' ').toLowerCase()
-      return (!needle || text.includes(needle)) &&
-        (sectionFilter === 'all' || section === sectionFilter) &&
-        (statusFilter === 'all' || item.published === (statusFilter === 'published')) &&
-        (categoryFilter === 'all' || item.category === categoryFilter) &&
-        (stockFilter === 'all' || (stockFilter === 'in-stock' ? item.stock > 0 : item.stock === 0))
-    })
-  }, [listings, search, sectionFilter, statusFilter, categoryFilter, stockFilter])
-  const pageCount = Math.max(1, Math.ceil(filteredListings.length / pageSize))
-  const currentPage = Math.min(page, pageCount)
-  const pageStart = (currentPage - 1) * pageSize
-  const visibleListings = filteredListings.slice(pageStart, pageStart + pageSize)
-  // Keep the selected page valid after deleting or unpublishing its last item.
-  useEffect(() => { setPage((current) => Math.min(current, pageCount)) }, [pageCount])
+  const [catalog, setCatalog] = useState<AdminCatalogPage>({ items: [], total: 0, allTotal: 0, categories: [], games: [] })
+  const [catalogLoading, setCatalogLoading] = useState(true)
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    setCatalogLoading(true)
+    setCatalogError('')
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams({ section: sectionFilter, status: statusFilter, stock: stockFilter,
+        category: categoryFilter, q: search.trim(), limit: String(pageSize), offset: String((page - 1) * pageSize) })
+      emsApi.catalogAdmin(params, controller.signal).then((result) => {
+        if (controller.signal.aborted) return
+        const lastPage = Math.max(1, Math.ceil(result.total / pageSize))
+        if (page > lastPage) { setPage(lastPage); return }
+        setCatalog(result)
+      }).catch((cause: unknown) => {
+        if (!controller.signal.aborted) setCatalogError(cause instanceof Error ? cause.message : 'Unable to load catalog.')
+      }).finally(() => { if (!controller.signal.aborted) setCatalogLoading(false) })
+    }, 300)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [sectionFilter, statusFilter, stockFilter, categoryFilter, search, pageSize, page, revision])
+  const categories = catalog.categories
+  const cardGames = catalog.games
+  const pageCount = Math.max(1, Math.ceil(catalog.total / pageSize))
+  const currentPage = page
+  const pageStart = (page - 1) * pageSize
+  const visibleListings = catalog.items
   const hasFilters = Boolean(search || sectionFilter !== 'all' || statusFilter !== 'all' || categoryFilter !== 'all' || stockFilter !== 'all')
   const resetFilters = () => { setPage(1); setSearch(''); setSectionFilter('all'); setStatusFilter('all'); setCategoryFilter('all'); setStockFilter('all') }
   const changeListing = async (item: Merchandise, action: 'publish' | 'delete') => {
@@ -104,7 +110,7 @@ export function AdminMerchandisePage() {
       }
     } catch (cause) {
       setCatalogError(cause instanceof Error ? cause.message : 'Unable to update listing.')
-    } finally { catalogAction.current = false; setCatalogBusy(false) }
+    } finally { catalogAction.current = false; setCatalogBusy(false); setRevision((value) => value + 1) }
   }
 
   const startEdit = (item: Merchandise) => {
@@ -203,6 +209,7 @@ export function AdminMerchandisePage() {
       setIsSaving(false)
     }
     cancelEdit()
+    setRevision((value) => value + 1)
   }
 
   return <div className="admin-page">
@@ -257,11 +264,11 @@ export function AdminMerchandisePage() {
         <label className="field"><span className="field__label">Tags</span><input value={form.tags} onChange={(event) => setForm({ ...form, tags: event.target.value })} placeholder="TCG, Club Gear, New" /><span className="field__hint">Separate tags with commas. New tags are added as you use them.</span></label>
         <label className="merch-publish-toggle"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} /><span><strong>Show in public shop</strong><small>Unpublished items stay in this admin catalog.</small></span></label>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="admin-form__actions"><button className="btn btn--primary" type="submit" disabled={isSaving || photosBusy || coverBusy || catalogBusy}>{isSaving ? 'Saving listing…' : editingId ? 'Save changes' : 'Create listing'}</button>{editingId && <button className="btn btn--ghost" type="button" disabled={isSaving} onClick={cancelEdit}>Cancel</button>}</div>
+        <div className="admin-form__actions"><button className="btn btn--primary" type="submit" disabled={isSaving || photosBusy || coverBusy || catalogBusy || catalogLoading}>{isSaving ? 'Saving listing…' : editingId ? 'Save changes' : 'Create listing'}</button>{editingId && <button className="btn btn--ghost" type="button" disabled={isSaving} onClick={cancelEdit}>Cancel</button>}</div>
       </form>
 
       <section className="admin-panel merch-admin-list">
-        <div className="admin-panel__head"><div><p className="eyebrow">EMS catalog</p><h2>{filteredListings.length} of {listings.length} listings</h2></div></div>
+        <div className="admin-panel__head"><div><p className="eyebrow">EMS catalog</p><h2>{catalog.total} of {catalog.allTotal} listings</h2></div></div>
         <div className="merch-catalog-controls">
           <label className="field merch-catalog-controls__search"><span className="field__label">Search catalog</span><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Name, tag, card number, or set" /></label>
           <label className="field"><span className="field__label">Section</span><select value={sectionFilter} onChange={(event) => { setSectionFilter(event.target.value); setPage(1) }}><option value="all">All sections</option><option value="merch">Merchandise</option><option value="singles">Singles</option></select></label>
@@ -270,10 +277,11 @@ export function AdminMerchandisePage() {
           <label className="field"><span className="field__label">Stock</span><select value={stockFilter} onChange={(event) => { setStockFilter(event.target.value); setPage(1) }}><option value="all">All stock levels</option><option value="in-stock">In stock</option><option value="sold-out">Sold out</option></select></label>
           {hasFilters && <button type="button" className="text-btn" onClick={resetFilters}>Clear filters</button>}
         </div>
-        {catalogError && <p className="form-error" role="alert">{catalogError}</p>}
+        {catalogError && <p className="form-error" role="alert">{catalogError} <button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></p>}
+        {catalogLoading && <p role="status">Loading catalog...</p>}
         {catalogFeedback && <p className="merch-catalog-feedback" role="status">{catalogFeedback}</p>}
-        {filteredListings.length ? <div className="merch-admin-items">{visibleListings.map((item) => <article key={`${item.section}-${item.id}`} className="merch-admin-item">
-          {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" decoding="async" width={64} height={64} /> : <div className="merch-admin-item__placeholder">DO</div>}
+        {!catalogLoading && !catalogError && (catalog.total ? <div className="merch-admin-items">{visibleListings.map((item) => <article key={`${item.section}-${item.id}`} className="merch-admin-item">
+          {item.imageUrl ? <img src={productThumbnail(item.imageUrl)} onError={(event) => { if (!event.currentTarget.dataset.fallback) { event.currentTarget.dataset.fallback = 'true'; event.currentTarget.src = item.imageUrl } }} alt="" loading="lazy" decoding="async" width={64} height={64} /> : <div className="merch-admin-item__placeholder">DO</div>}
           <div className="merch-admin-item__details"><strong>{item.name}</strong><span>{item.section === 'singles' ? `Single · ${item.game} · ${item.setName ?? ''} · ` : 'Merchandise · '}{item.category} · {item.stock} in stock · {formatCurrency(item.price)}</span><div className="merch-tags">{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</div></div>
           <div className="merch-admin-item__actions">
             <span className={`status ${item.published ? 'status--upcoming' : 'status--draft'}`}>{item.published ? 'Published' : 'Unpublished'}</span>
@@ -281,18 +289,18 @@ export function AdminMerchandisePage() {
             <button className="text-btn" type="button" disabled={catalogBusy} onClick={() => void changeListing(item, 'publish')}>{item.published ? 'Unpublish' : 'Publish'}</button>
             {emsRole === 'admin' && <button className="text-btn merch-catalog-delete" type="button" disabled={catalogBusy} onClick={() => void changeListing(item, 'delete')}>Delete</button>}
           </div>
-        </article>)}</div> : <div className="admin-empty"><strong>{listings.length ? 'No listings match your filters.' : 'No listings yet.'}</strong><span>{listings.length ? 'Try another search or clear the filters.' : 'Add a listing using the form.'}</span></div>}
+        </article>)}</div> : <div className="admin-empty"><strong>{catalog.allTotal ? 'No listings match your filters.' : 'No listings yet.'}</strong><span>{catalog.allTotal ? 'Try another search or clear the filters.' : 'Add a listing using the form.'}</span></div>)}
         <nav className="merch-catalog-pagination" aria-label="Catalog pagination">
           <label className="field"><span className="field__label">Items per page</span>
             <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1) }}>
               {[10, 20, 50].map((size) => <option key={size} value={size}>{size}</option>)}
             </select>
           </label>
-          <p role="status" aria-live="polite">{filteredListings.length ? `Showing ${pageStart + 1}-${pageStart + visibleListings.length} of ${filteredListings.length}` : 'No listings to display'}</p>
+          <p role="status" aria-live="polite">{catalog.total ? `Showing ${pageStart + 1}-${pageStart + visibleListings.length} of ${catalog.total}` : 'No listings to display'}</p>
           <div className="merch-catalog-pagination__actions">
-            <button type="button" className="btn btn--ghost btn--small" disabled={currentPage === 1 || catalogBusy} onClick={() => setPage(currentPage - 1)}>Previous</button>
+            <button type="button" className="btn btn--ghost btn--small" disabled={currentPage === 1 || catalogBusy || catalogLoading} onClick={() => setPage(currentPage - 1)}>Previous</button>
             <span>Page {currentPage} of {pageCount}</span>
-            <button type="button" className="btn btn--ghost btn--small" disabled={currentPage === pageCount || catalogBusy} onClick={() => setPage(currentPage + 1)}>Next</button>
+            <button type="button" className="btn btn--ghost btn--small" disabled={currentPage === pageCount || catalogBusy || catalogLoading} onClick={() => setPage(currentPage + 1)}>Next</button>
           </div>
         </nav>
       </section>

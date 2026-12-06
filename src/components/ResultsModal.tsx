@@ -1,14 +1,34 @@
 import { flagEmoji, formatPrizePool, formatDate } from '../lib/format'
 import { gameBySlug } from '../data/games'
+import { useEffect, useState } from 'react'
+import { emsApi } from '../lib/api'
+import type { TournamentResult } from '../types'
 import { useApp } from '../context/AppContext'
 import { Modal } from './ui/Modal'
 import { StatusBadge } from './ui/StatusBadge'
 import { EloHistory } from './EloHistory'
 
-export function ResultsModal({ resultId, onClose }: { resultId: string; onClose: () => void }) {
+export function ResultsModal({ resultId, onClose, byTournament = false }: { resultId: string; onClose: () => void; byTournament?: boolean }) {
   const { results } = useApp()
-  const result = results.find((entry) => entry.tournamentId === resultId || entry.id === resultId)
-  if (!result) return null
+  const summary = results.find((entry) => byTournament ? entry.tournamentId === resultId : entry.id === resultId)
+  const [result, setResult] = useState<TournamentResult | null>(null)
+  const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
+  const id = summary?.id ?? resultId
+  useEffect(() => {
+    const controller = new AbortController()
+    setResult(null)
+    setError('')
+    void (byTournament ? emsApi.results.byTournament(resultId, controller.signal) : emsApi.results.get(id, controller.signal)).then((value) => {
+      if (!controller.signal.aborted) setResult(value)
+    }).catch((cause: unknown) => {
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Unable to load standings.')
+    })
+    return () => controller.abort()
+  }, [id, resultId, byTournament, revision])
+  if (!result) return <Modal open onClose={onClose} title="Final standings">
+    {error ? <div role="alert">{error} <button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></div> : <p role="status">Loading standings...</p>}
+  </Modal>
   const game = gameBySlug(result.game)!
 
   return (

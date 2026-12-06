@@ -27,17 +27,29 @@ export function AdminOrdersPage() {
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
   const reviewing = useRef(false)
-  const selected = orders.find((order) => order.id === selectedId)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
+  const [stats, setStats] = useState({ total: 0, pending: 0, verified: 0, rejected: 0 })
+  const [reviewed, setReviewed] = useState<ShopOrder>()
+  const selected = reviewed?.id === selectedId ? reviewed : orders.find((order) => order.id === selectedId)
 
   useEffect(() => {
-    let active = true
+    const controller = new AbortController()
     setLoading(true)
     setLoadError('')
-    emsApi.orders.list().then((value) => { if (active) setOrders(value) })
-      .catch((cause: unknown) => { if (active) setLoadError(cause instanceof Error ? cause.message : 'Unable to load shop orders.') })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [revision])
+    const timer = window.setTimeout(() => {
+      emsApi.orders.page(new URLSearchParams({ limit: '25', offset: String((page - 1) * 25), q: query.trim(), status: filter }), controller.signal)
+        .then((value) => {
+          if (!controller.signal.aborted) {
+            setOrders(value.orders); setTotal(value.total); setStats(value.stats)
+            setPage((current) => Math.min(current, Math.max(1, Math.ceil(value.total / 25))))
+          }
+        })
+        .catch((cause: unknown) => { if (!controller.signal.aborted) setLoadError(cause instanceof Error ? cause.message : 'Unable to load shop orders.') })
+        .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    }, 300)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [revision, page, query, filter])
 
   const review = async (action: OrderAction) => {
     if (!selected || reviewing.current || loading || loadError) return
@@ -50,6 +62,8 @@ export function AdminOrdersPage() {
     setFeedback('')
     try {
       const { order } = await emsApi.orders.review(selected.id, action, note.trim())
+      setReviewed(order)
+      setRevision((value) => value + 1)
       setOrders((current) => current.map((item) => item.id === order.id ? order : item))
       setNote('')
       setFeedback('Order review saved.')
@@ -57,14 +71,10 @@ export function AdminOrdersPage() {
       setError(cause instanceof Error ? cause.message : 'Unable to update order.')
     } finally { reviewing.current = false; setBusy(false) }
   }
-  const needle = query.trim().toLowerCase()
-  const rows = orders.filter((order) => (filter === 'all' || order.status === filter) &&
-    [order.reference, order.name, order.email, order.paymentReference, ...order.items.map((item) => item.name)].join(' ').toLowerCase().includes(needle))
-
-  const pendingCount = orders.filter((order) => order.status === 'pending').length
-  const verifiedTotal = orders.filter((order) => order.paymentStatus === 'verified')
-    .reduce((total, order) => total + order.total, 0)
-  const rejectedCount = orders.filter((order) => order.paymentStatus === 'rejected').length
+  const rows = orders
+  const pendingCount = stats.pending
+  const verifiedTotal = stats.verified
+  const rejectedCount = stats.rejected
 
   return <div className="admin-page">
     <header className="admin-page__head">
@@ -97,7 +107,7 @@ export function AdminOrdersPage() {
       </article>
       <article className="admin-stat">
         <span className="admin-stat__label">All records</span>
-        <strong>{loading || loadError ? '—' : String(orders.length).padStart(2, '0')}</strong>
+        <strong>{loading || loadError ? '—' : String(stats.total).padStart(2, '0')}</strong>
         <span className="admin-stat__meta">Shop orders</span>
       </article>
     </section>
@@ -108,11 +118,11 @@ export function AdminOrdersPage() {
           <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" strokeWidth="1.3" fill="none" />
           <path d="M10 10l4 4" stroke="currentColor" strokeWidth="1.3" />
         </svg>
-        <input type="search" aria-label="Search shop orders" placeholder="Search customer, item or reference" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input type="search" aria-label="Search shop orders" placeholder="Search customer, item or reference" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} />
       </label>
       <label className="select-field">
         <span>Order</span>
-        <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+        <select value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1) }}>
           <option value="pending">Pending review</option>
           <option value="ready">Ready for pickup</option>
           <option value="collected">Collected</option>
@@ -140,12 +150,17 @@ export function AdminOrdersPage() {
                 <td>{formatDateTime(order.createdAt)}</td>
                 <td><span className={`admin-pill admin-pill--${order.paymentStatus}`}>{paymentStatusLabel[order.paymentStatus]}</span></td>
                 <td><span className="admin-pill">{orderStatusLabel[order.status]}</span></td>
-                <td className="admin-table__actions"><button type="button" className="text-btn" onClick={() => { setSelectedId(order.id); setNote(''); setError(''); setFeedback('') }}>Review</button></td>
+                <td className="admin-table__actions"><button type="button" className="text-btn" onClick={() => { setReviewed(order); setSelectedId(order.id); setNote(''); setError(''); setFeedback('') }}>Review</button></td>
               </tr>)}
             </tbody>
           </table>
         </div>}
     </section>
+    <nav className="merch-catalog-pagination" aria-label="Order pages">
+      <button type="button" disabled={loading || busy || page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button>
+      <span>Page {page} of {Math.max(1, Math.ceil(total / 25))}</span>
+      <button type="button" disabled={loading || busy || page * 25 >= total} onClick={() => setPage((value) => value + 1)}>Next</button>
+    </nav>
     <Modal open={Boolean(selected)} onClose={() => { if (!busy) setSelectedId(null) }} title={selected?.name ?? 'Order'} eyebrow="Shop order review" size="wide">
       {selected && <div className="payment-review">
         {loading && <p role="status">Refreshing orders...</p>}
@@ -164,7 +179,7 @@ export function AdminOrdersPage() {
         </dl>
         <div className="shop-cart-items">{selected.items.map((item) => <div className="shop-cart-item" key={orderItemKey(item)}><span>{item.name} <small>({item.kind})</small></span><span>{item.quantity} × {formatCurrency(item.unitPrice)}</span><strong>{formatCurrency(Math.round(item.unitPrice * 100) * item.quantity / 100)}</strong></div>)}</div>
         {selected.note && <div className="payment-review__note"><span>Customer note</span><p>{selected.note}</p></div>}
-        <PaymentProofReview value={selected.paymentProof} />
+        <PaymentProofReview key={selected.id} orderId={selected.id} />
         <div className="payment-review__history">
           <h3>Review trail</h3>
           {selected.history.map((entry, index) => <div className="payment-review__event" key={`${entry.at}:${index}`}>
